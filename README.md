@@ -1,4 +1,4 @@
-# [FUND NAME]: 2270 Financial Modeling group project
+# Value-Momentum Factor Portfolio (VMFP): 2270 Financial Modeling group project
 
 Nova SBE, 2270 Financial Modeling. Moodle group: **Group CA**.
 Members: Lúcia, Asia, Pietro, Isotta, Martim, Hajna.
