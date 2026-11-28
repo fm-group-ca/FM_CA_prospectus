@@ -27,7 +27,6 @@ Members: Lúcia, Asia, Pietro, Isotta, Martim, Hajna.
 notebook/FM_strategy_backtest.ipynb   the notebook: reproduces every number, table and figure in the prospectus
 app/                                  Streamlit app (optional +2); fm_core.py holds functions shared with the notebook
 requirements.txt                      app dependencies
-docs/AI_use_log.md                    generative-AI use log (required disclosure)
 ```
 
 ## Run the notebook (Google Colab)
@@ -43,4 +42,3 @@ Before submitting: run it once in a **fresh** Colab session (Runtime > Disconnec
 
 - Edit only your own section of the notebook, and save back to GitHub from Colab (File > Save a copy in GitHub) with a short commit message.
 - The interface between sections is fixed: section 3 delivers `prices` and `rf`, section 4 delivers `rets` (columns `ptf_net`, `ptf_gross`, `bench`, `r_f`, monthly decimals), section 5 computes the measures.
-- Log every use of generative AI in `docs/AI_use_log.md`.
