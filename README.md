@@ -32,9 +32,8 @@ requirements.txt                      app dependencies
 ## Run the notebook (Google Colab)
 
 1. Click **Open in Colab** above (or upload the notebook at <https://colab.research.google.com>).
-2. Optional: paste your own free FRED API key into `fred_api_key` in section 2.
-3. **Runtime > Run all.** All data comes from APIs (Yahoo Finance, FRED); there are no data files.
-4. Change the strategy only in the **Parameters** cell (section 2).
+2. **Runtime > Run all.** All data comes from APIs (Yahoo Finance and the ECB Data Portal); there are no data files and no API keys.
+3. Change the strategy only in the **Parameters** cell (section 2).
 
 Before submitting: run it once in a **fresh** Colab session (Runtime > Disconnect and delete runtime, then Run all).
 
