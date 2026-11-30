@@ -1,11 +1,7 @@
 # fm_core.py
-# Shared calculations for the notebook and the Streamlit app (owner of the app: Hajna).
+# Shared calculations for the notebook and the Streamlit app.
 # growth() and perf_stats() are identical to section 5 of the notebook, so the app
 # reports the same numbers as the prospectus. If you change one, change both.
-#
-# TODO (Hajna, with Pietro and Isotta): add the data download and backtest functions
-# here once sections 3 and 4 of the notebook are written, as exact copies of the
-# notebook code.
 
 import numpy as np
 import pandas as pd
@@ -18,7 +14,7 @@ def growth(r, ret_type='simple'):
         v = r.cumsum().apply(np.exp)
     else:
         v = (1 + r).cumprod()
-    start = pd.Series([1.0], index=[r.index[0] - pd.offsets.MonthBegin(1)])
+    start = pd.Series([1.0], index=[r.index[0] - pd.offsets.MonthEnd(1)])   # end of the month before the first return
     return pd.concat([start, v])
 
 

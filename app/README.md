@@ -1,11 +1,10 @@
-# Streamlit app (owner: Hajna)
+# Streamlit app
 
-**TODO.** Build the optional app (+2) around the same strategy as the notebook.
+Optional interactive application built on the same strategy as the notebook.
 
-Requirements from the brief:
 - The user can change a meaningful assumption and sees the resulting performance and the benchmark comparison.
-- Calculations consistent with the notebook: reuse the functions in `fm_core.py` (same code as the notebook).
-- Deployed on Streamlit Community Cloud; app code, dependencies (`requirements.txt` at the repository root) and run instructions in this repository.
-- Both URLs (app and repository) in the prospectus and the notebook, accessible to the graders.
+- Calculations reuse the functions in `fm_core.py`, which are identical to section 5 of the notebook.
+- Dependencies are listed in `requirements.txt` at the repository root.
+- Main file path when deploying on Streamlit Community Cloud: `app/streamlit_app.py`.
 
-Suggested entry point: `app/streamlit_app.py` (main file path when deploying).
+App URL: [TBC]
