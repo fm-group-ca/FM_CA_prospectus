@@ -1,7 +1,7 @@
-# Streamlit app dependencies (Streamlit Community Cloud installs these). TODO (Hajna): adjust to what the app imports.
-# The Colab notebook installs its own extras in its setup cell.
-streamlit==1.67.0
-yfinance==1.8.0
-pandas==3.0.5
-numpy==2.5.3
-fredapi==0.5.2
+# Streamlit app dependencies. The notebook installs its own extras in Colab.
+streamlit>=1.40,<2
+altair>=5.4,<6
+yfinance>=0.2.50
+pandas>=2.2,<4
+numpy>=1.26,<3
+plotly>=5.24,<7

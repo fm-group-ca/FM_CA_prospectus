@@ -1,11 +1,51 @@
-# Streamlit app (owner: Hajna)
+# Streamlit portfolio strategy app
 
-**TODO.** Build the optional app (+2) around the same strategy as the notebook.
+The app explores the Group CA Value–Momentum Factor Portfolio using the
+notebook's default holdings: 70% VWCE, 15% value and 15% momentum. A compact
+settings icon opens the side drawer for allocation, rebalance, transaction-cost
+and sample-date controls. The main page begins with the six-person team. Tabs
+cover performance, allocation exploration, risk, portfolio holdings, and
+strategy/methodology. Hover explanations remain on relevant financial terms;
+there are no information glyphs or report-download features.
 
-Requirements from the brief:
-- The user can change a meaningful assumption and sees the resulting performance and the benchmark comparison.
-- Calculations consistent with the notebook: reuse the functions in `fm_core.py` (same code as the notebook).
-- Deployed on Streamlit Community Cloud; app code, dependencies (`requirements.txt` at the repository root) and run instructions in this repository.
-- Both URLs (app and repository) in the prospectus and the notebook, accessible to the graders.
+## Run locally
 
-Suggested entry point: `app/streamlit_app.py` (main file path when deploying).
+From the repository root:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app/streamlit_app.py
+```
+
+The app retrieves adjusted monthly EUR ETF prices from Yahoo Finance and the
+3-month Euribor from the public ECB Data Portal SDMX API. No API key or
+separate data file is required. Before VWCE's listing, VWRL adjusted prices
+proxy the FTSE All-World core and benchmark. A network connection is required.
+The app labels the latest available Euribor observation and carries that value
+forward only if the selected sample extends beyond the source data.
+
+## Deploy on Streamlit Community Cloud
+
+1. Push this repository to GitHub.
+2. Create an app from the repository and select `app/streamlit_app.py`.
+3. Add the public app URL to the repository README, notebook and prospectus.
+
+## Calculation conventions
+
+- The default target weights are VWCE 70%, value 15%, momentum 15%. Controls
+  maintain long-only weights summing to 100%.
+- Before VWCE history begins, adjusted VWRL prices proxy for the world-equity
+  core and benchmark.
+- Weights drift between scheduled rebalances; rebalance trades use prior
+  month-end information. One-way turnover is half the sum of absolute weight
+  changes. The default cost is 0.5% per unit of turnover; the initial purchase
+  is not charged.
+- Returns are monthly simple returns. Means are annualized by 12, volatility
+  by the square root of 12, and beta is not annualized.
+- Measures include return, volatility, Sharpe ratio, alpha, beta, tracking
+  error, information ratio and maximum drawdown. Charts include calendar-year
+  returns, drawdowns and allocation paths.
+- The notebook reproduces the app's backtest row by row when run from this
+  repository.

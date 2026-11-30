@@ -1,43 +1,64 @@
 # Value-Momentum Factor Portfolio (VMFP): 2270 Financial Modeling group project
 
-Nova SBE, 2270 Financial Modeling. Moodle group: **Group CA**.
+Nova SBE, 2270 Financial Modeling · Moodle group: **Group CA**
 Members: Lúcia, Asia, Pietro, Isotta, Martim, Hajna.
 
-> **Status: skeleton.** Each part has an owner and a TODO in the notebook.
-
-| | |
+| Deliverable | Status |
 |---|---|
-| Colab notebook | [Open in Colab](https://colab.research.google.com/github/martim-srp/FM_CA_prospectus/blob/main/notebook/FM_strategy_backtest.ipynb) |
-| Streamlit app | [APP URL] |
+| Colab notebook | [Open in Colab](https://colab.research.google.com/github/martim-srp/FM_CA_prospectus/blob/main/notebook/FM_strategy_backtest.ipynb) · data, backtest and performance sections are implemented and run end to end |
+| Streamlit app | Implemented locally; not yet deployed. See [run and deployment instructions](app/README.md). |
+| Prospectus | Not included in this repository snapshot. Reconcile its tables and figures to the executed notebook before submission. |
 
-## Who does what
+## Team responsibilities
 
-| part | owner | where |
+| Part | Owner | Location |
 |---|---|---|
-| Strategy and clientele | Lúcia | prospectus |
-| Asset selection and allocation | Asia | prospectus; notebook section 2 (parameters) |
-| Data collection and preparation | Pietro | notebook section 3 |
-| Backtesting | Isotta | notebook section 4 |
-| Performance and risk analysis | Martim | notebook section 5 |
+| Strategy and investor profile | Lúcia | Prospectus |
+| Asset selection and allocation | Asia | Prospectus; notebook parameters |
+| Data collection and preparation | Pietro | Notebook section 3 |
+| Backtest | Isotta | Notebook section 4 |
+| Performance and risk analysis | Martim | Notebook section 5 |
 | Streamlit app and deployment | Hajna | `app/` |
 
 ## Repository layout
 
 ```
-notebook/FM_strategy_backtest.ipynb   the notebook: reproduces every number, table and figure in the prospectus
-app/                                  Streamlit app (optional +2); fm_core.py holds functions shared with the notebook
+notebook/FM_strategy_backtest.ipynb   end-to-end data, backtest and analysis
+app/                                  Streamlit app and shared calculation functions
 requirements.txt                      app dependencies
 ```
 
-## Run the notebook (Google Colab)
+The notebook fetches adjusted monthly EUR ETF prices from Yahoo Finance and
+3-month Euribor from the ECB Data Portal. It contains no local data-file dependency. Before
+VWCE's July 2019 listing, adjusted VWRL prices are used as the FTSE All-World
+history proxy. The notebook includes a row-by-row check against the app's
+backtest function when run from the repository.
 
-1. Click **Open in Colab** above (or upload the notebook at <https://colab.research.google.com>).
-2. **Runtime > Run all.** All data comes from APIs (Yahoo Finance and the ECB Data Portal); there are no data files and no API keys.
-3. Change the strategy only in the **Parameters** cell (section 2).
+## Run the app locally
 
-Before submitting: run it once in a **fresh** Colab session (Runtime > Disconnect and delete runtime, then Run all).
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app/streamlit_app.py
+```
 
-## Working together
+The strategy assumptions and sample dates are available in the collapsible
+settings drawer. There are no portfolio report or dashboard downloads.
 
-- Edit only your own section of the notebook, and save back to GitHub from Colab (File > Save a copy in GitHub) with a short commit message.
-- The interface between sections is fixed: section 3 delivers `prices` and `rf`, section 4 delivers `rets` (columns `ptf_net`, `ptf_gross`, `bench`, `r_f`, monthly decimals), section 5 computes the measures.
+## Run the notebook in Google Colab
+
+1. Open the Colab link above (or upload the notebook to Colab).
+2. Select **Runtime > Run all**. The first setup cell installs the required packages.
+3. Edit the strategy only in section 2, then rerun the notebook from the top.
+
+Before submission, run it once in a fresh Colab session. The notebook and app
+currently use annual December rebalancing, target weights of 70% VWCE, 15% value
+and 15% momentum, 0.50% transaction cost per one-way turnover, and VWCE as the
+benchmark. See the notebook for all conventions and data dates.
+
+## Submission items still to complete
+
+- Deploy the app and add its public URL here, in the notebook and in the prospectus.
+- Reconcile the prospectus figures with the executed notebook outputs.
+- Disclose generative-AI tools, uses and verification in the prospectus.
