@@ -41,12 +41,14 @@ def perf_stats(r, bench, r_f, periods=12, ret_type='simple'):
 
 def backtest(asset_returns, target_weights, benchmark_returns, risk_free,
              rebalance_months=(12,), transaction_cost=0.005):
-    """Monthly long-only backtest; weights drift between scheduled rebalances.
+    """Monthly long-only backtest, same conventions as notebook section 4.
 
-    Rebalance trades are made at the start of the month, using the prior
-    month's close. Turnover is one-way (half the sum of absolute weight
-    changes); costs are charged against that month's portfolio return.
-    Initial allocation is not charged.
+    Weights drift with returns during the month. At the END of each
+    rebalancing month (e.g. December) the drifted weights are reset to target,
+    so the next month starts at target weights (no look-ahead).
+    Turnover = sum of absolute weight changes; the initial purchase from cash
+    counts as 100% turnover in the first month. Cost = turnover x rate,
+    charged multiplicatively: net = (1 + gross) x (1 - cost) - 1.
     """
     columns = list(target_weights)
     frame = pd.concat(
@@ -61,20 +63,25 @@ def backtest(asset_returns, target_weights, benchmark_returns, risk_free,
     weights = target.copy()
     rows = []
     weight_rows = []
-    for date, row in frame.iterrows():
-        turnover = 0.0
-        if date.month in rebalance_months and len(rows):
-            turnover = 0.5 * np.abs(target - weights).sum()
-            weights = target.copy()
-        gross = float(np.dot(weights, row[columns].to_numpy(dtype=float)))
-        cost = turnover * transaction_cost
-        weight_rows.append(weights.copy())
-        rows.append((gross - cost, gross, float(row["bench"]),
-                     float(row["r_f"]), turnover, cost))
-        denominator = 1 + gross
-        if denominator <= 0:
+    for i, (date, row) in enumerate(frame.iterrows()):
+        r = row[columns].to_numpy(dtype=float)
+        weight_rows.append(weights.copy())             # start-of-month weights
+        gross = float(np.dot(weights, r))
+        if 1 + gross <= 0:
             raise ValueError("Portfolio value reached zero; cannot continue.")
-        weights = weights * (1 + row[columns].to_numpy(dtype=float)) / denominator
+        drifted = weights * (1 + r) / (1 + gross)      # weights at month-end
+        turnover = 0.0
+        if date.month in rebalance_months:             # rebalance at month-end
+            turnover = np.abs(target - drifted).sum()
+            weights = target.copy()
+        else:
+            weights = drifted
+        if i == 0:                                     # initial purchase from cash
+            turnover += target.sum()
+        cost = turnover * transaction_cost
+        net = (1 + gross) * (1 - cost) - 1
+        rows.append((net, gross, float(row["bench"]), float(row["r_f"]),
+                     turnover, cost))
 
     result = pd.DataFrame(rows, index=frame.index, columns=[
         "ptf_net", "ptf_gross", "bench", "r_f", "turnover", "cost"

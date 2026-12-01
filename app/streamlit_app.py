@@ -145,8 +145,9 @@ div[data-testid="stAppViewContainer"] button[kind="secondary"] p,div[data-testid
 def load_data(start: date, end: date):
     """Fetch EUR ETF prices from Yahoo and monthly Euribor from the ECB."""
     tickers = list(dict.fromkeys(TICKERS + [CORE_PROXY]))
+    # daily prices resampled to month-end (Yahoo's 1mo bars contain stale month-end values)
     raw = yf.download(tickers, start=start.isoformat(), end=end.isoformat(),
-                      interval="1mo", auto_adjust=True, progress=False, threads=False)
+                      interval="1d", auto_adjust=True, progress=False, threads=False)
     if raw.empty:
         raise ValueError("Yahoo Finance returned no prices for the selected period.")
     close = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw[["Close"]]
@@ -157,7 +158,11 @@ def load_data(start: date, end: date):
     close = close.sort_index().resample("ME").last()
     if CORE_PROXY not in close:
         raise ValueError("Yahoo Finance did not return the VWRL history proxy.")
-    close["VWCE.DE"] = close["VWCE.DE"].combine_first(close[CORE_PROXY])
+    # before VWCE lists (Jul 2019), use VWRL prices rescaled to VWCE's level at its first month-end,
+    # so the join month does not create an artificial return
+    t0 = close["VWCE.DE"].first_valid_index()
+    scale = close.loc[t0, "VWCE.DE"] / close.loc[t0, CORE_PROXY]
+    close["VWCE.DE"] = close["VWCE.DE"].combine_first(close[CORE_PROXY] * scale)
     close = close.loc[(close.index >= pd.Timestamp(start)) & (close.index < pd.Timestamp(end))]
     returns = close[list(dict.fromkeys(TICKERS + [BENCHMARK]))].pct_change().dropna(how="all")
     url = (f"https://data-api.ecb.europa.eu/service/data/FM/{RF_SERIES}"
@@ -326,7 +331,7 @@ def main():
             measure_html.append('</tr>')
         measure_html.append('</tbody></table>')
         st.markdown(''.join(measure_html), unsafe_allow_html=True)
-        st.markdown(f'<div class="note">One-way turnover {total_turnover:.2f}×. Estimated annual cost drag {annual_drag_bps:.1f} bps.</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="note">Total turnover {total_turnover:.2f}× (includes the initial purchase). Estimated annual cost drag {annual_drag_bps:.1f} bps.</div>', unsafe_allow_html=True)
 
     with t_explore:
         st.markdown('<div class="panel"><h3>Monthly return map</h3><div class="sub">Monthly net portfolio returns.</div></div>', unsafe_allow_html=True)
@@ -416,7 +421,7 @@ def main():
             "Return · ann.": MEASURE_HELP["Annualized return"],
             "Volatility": MEASURE_HELP["Annualized volatility"],
             "Sharpe": MEASURE_HELP["Sharpe ratio"],
-            "Turnover": "Sum of one-way portfolio turnover over the selected sample. More turnover generally means more trading.",
+            "Turnover": "Sum of absolute weight changes over the selected sample, including the initial purchase (100%). More turnover generally means more trading.",
             "Cost drag · bps/year": "Estimated annual return reduction from modeled transaction costs; 100 basis points equals 1%.",
         }
         compare_html = ['<table class="measure-table"><thead><tr>']
@@ -523,8 +528,8 @@ def main():
             f'<p><b>Assignment baseline</b> 70% / 15% / 15% · {default_rebalance_tip} · {default_cost_tip}.</p></section>')
         method_html.append(
             '<section class="method-card"><div class="method-kicker">03 · Rules & execution</div><h4>Monthly return model, scheduled rebalance</h4>'
-            f'<p>The selected schedule is <b>{escape(rebal)}</b>. At each rebalance, holdings return to target weights; between rebalances, weights drift with relative returns. Trades use prior month-end weights, so a month’s return never sets the allocation earning that same month.</p>'
-            f'<p>Estimated trading cost: <b>{cost_bps} bps</b> per one-way turnover. Initial allocation is not charged. Sample turnover: {total_turnover:.2f}×; estimated annual drag: {annual_drag_bps:.1f} bps.</p></section>')
+            f'<p>The selected schedule is <b>{escape(rebal)}</b>. At each rebalance, holdings return to target weights; between rebalances, weights drift with relative returns. Rebalancing trades happen at the end of each scheduled month, so the next month starts at target weights; a month’s return never sets the allocation earning that same month.</p>'
+            f'<p>Estimated trading cost: <b>{cost_bps} bps</b> per unit of turnover. The initial purchase (100% turnover) is charged in the first month. Sample turnover: {total_turnover:.2f}×; estimated annual drag: {annual_drag_bps:.1f} bps.</p></section>')
         method_html.append(
             '<section class="method-card"><div class="method-kicker">04 · Data & sample</div><h4>Adjusted EUR monthly prices</h4>'
             f'<p><b>Source:</b> Yahoo Finance adjusted prices for EUR-listed Xetra ETFs, sampled monthly and including distributions and splits. Before VWCE began trading in July 2019, VWRL proxy is used as a FTSE All-World proxy.</p>'

@@ -54,7 +54,7 @@ settings drawer. There are no portfolio report or dashboard downloads.
 
 Before submission, run it once in a fresh Colab session. The notebook and app
 currently use annual December rebalancing, target weights of 70% VWCE, 15% value
-and 15% momentum, 0.50% transaction cost per one-way turnover, and VWCE as the
+and 15% momentum, 0.50% transaction cost per unit of turnover (initial purchase charged), and VWCE as the
 benchmark. See the notebook for all conventions and data dates.
 
 ## Submission items still to complete
