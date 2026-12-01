@@ -1,5 +1,7 @@
 # Streamlit portfolio strategy app
 
+Public app: https://vmfp-group-ca.streamlit.app/
+
 The app explores the Group CA Value–Momentum Factor Portfolio using the
 notebook's default holdings: 70% VWCE, 15% value and 15% momentum. The **Personalize** button opens the side drawer for allocation, rebalance, transaction-cost
 and sample-date controls. The main page begins with the six-person team. Tabs

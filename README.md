@@ -6,7 +6,7 @@ Members: Lúcia, Asia, Pietro, Isotta, Martim, Hajna.
 | Deliverable | Status |
 |---|---|
 | Colab notebook | [Open in Colab](https://colab.research.google.com/github/fm-group-ca/FM_CA_prospectus/blob/main/notebook/FM_strategy_backtest.ipynb) · data, backtest and performance sections are implemented and run end to end |
-| Streamlit app | Implemented locally; not yet deployed. See [run and deployment instructions](app/README.md). |
+| Streamlit app | [Open the public app](https://vmfp-group-ca.streamlit.app/) · Source: [run and deployment instructions](app/README.md). |
 | Prospectus | Not included in this repository snapshot. Reconcile its tables and figures to the executed notebook before submission. |
 
 ## Team responsibilities
@@ -59,6 +59,6 @@ benchmark. See the notebook for all conventions and data dates.
 
 ## Submission items still to complete
 
-- Deploy the app and add its public URL here, in the notebook and in the prospectus.
+- Add the public app URL to the prospectus.
 - Reconcile the prospectus figures with the executed notebook outputs.
 - Disclose generative-AI tools, uses and verification in the prospectus.
