@@ -22,7 +22,7 @@ ROLES = {"VWCE.DE": "World equity core", "IS3S.DE": "Value tilt", "IS3R.DE": "Mo
 TER = {"VWCE.DE": 0.0014, "IS3S.DE": 0.0025, "IS3R.DE": 0.0025}   # prospectus Table 2
 CORE_PROXY, BENCHMARK, RF_SERIES = "VWRL.AS", "VWCE.DE", "M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA"
 PERIODS = 12
-DATA_CACHE_REVISION = "notebook-parity-2026-12-01"
+DATA_CACHE_REVISION = "notebook-parity-2026-12-01-v2"
 REBALANCE_MONTHS = {"Annual (December)": (12,), "Semi-annual": (6, 12),
                     "Quarterly": (3, 6, 9, 12), "Monthly": tuple(range(1, 13))}
 FUND = {"core": 70, "value_share": 50, "rebal": "Annual (December)", "cost": 50,
@@ -117,9 +117,9 @@ div[data-testid="stPlotlyChart"] {{border:0;}}
 def load_data(start: date, end: date, cache_revision: str = DATA_CACHE_REVISION):
     """Fetch EUR ETF prices from Yahoo and monthly Euribor from the ECB."""
     tickers = list(dict.fromkeys(TICKERS + [CORE_PROXY]))
-    # daily prices resampled to month-end (Yahoo's 1mo bars contain stale month-end values)
+    # Match the notebook's monthly adjusted prices and month-end resampling.
     raw = yf.download(tickers, start=start.isoformat(), end=end.isoformat(),
-                      interval="1d", auto_adjust=True, progress=False, threads=False)
+                      interval="1mo", auto_adjust=True, progress=False, threads=False)
     if raw.empty:
         raise ValueError("Yahoo Finance returned no prices for the selected period.")
     close = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw[["Close"]]
@@ -130,11 +130,9 @@ def load_data(start: date, end: date, cache_revision: str = DATA_CACHE_REVISION)
     close = close.sort_index().resample("ME").last()
     if CORE_PROXY not in close:
         raise ValueError("Yahoo Finance did not return the VWRL history proxy.")
-    # before VWCE lists (Jul 2019), use VWRL prices rescaled to VWCE's level at its first month-end,
-    # so the join month does not create an artificial return
-    t0 = close["VWCE.DE"].first_valid_index()
-    scale = close.loc[t0, "VWCE.DE"] / close.loc[t0, CORE_PROXY]
-    close["VWCE.DE"] = close["VWCE.DE"].combine_first(close[CORE_PROXY] * scale)
+    # The notebook uses adjusted VWRL prices as the pre-listing history proxy,
+    # then switches to VWCE's observed monthly prices when they are available.
+    close[BENCHMARK] = close[BENCHMARK].combine_first(close[CORE_PROXY])
     close = close.loc[(close.index >= pd.Timestamp(start)) & (close.index < pd.Timestamp(end))]
     returns = close[list(dict.fromkeys(TICKERS + [BENCHMARK]))].pct_change().dropna(how="all")
     url = (f"https://data-api.ecb.europa.eu/service/data/FM/{RF_SERIES}"
@@ -484,8 +482,9 @@ def main():
         st.markdown('<div class="section-title">Methodology</div>', unsafe_allow_html=True)
         st.markdown(
             '<div class="facts">'
-            '<div><div class="sub-title">Data</div><p class="objective" style="font-size:.88rem">Daily adjusted closing prices from Yahoo Finance (yfinance), '
-            'taken at each month-end. Before VWCE listed in July 2019, VWRL prices rescaled to VWCE\'s level are used for the core and the benchmark. '
+            '<div><div class="sub-title">Data</div><p class="objective" style="font-size:.88rem">Monthly adjusted prices from Yahoo Finance (yfinance), '
+            'sampled to calendar month-end. Before VWCE listed in July 2019, VWRL adjusted monthly prices fill the core and benchmark history; observed '
+            'VWCE prices take over once available. The proxy still has tracking, fee and dividend-treatment differences. '
             'The risk-free rate is the monthly average 3-month Euribor from the ECB Data Portal.</p></div>'
             '<div><div class="sub-title">Backtest</div><p class="objective" style="font-size:.88rem">Each month the Fund earns the ETF returns weighted by the weights '
             'held at the start of the month. At the start of a scheduled rebalance month, weights reset to target using prior month-end information. '

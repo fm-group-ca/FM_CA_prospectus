@@ -48,8 +48,9 @@ forward only if the selected sample extends beyond the source data.
 - One-way turnover is half the sum of absolute weight changes. The default
   cost is 0.5% per unit of one-way turnover; the initial allocation is not
   charged.
-- Prices are daily adjusted closes resampled to month-end. Before VWCE lists,
-  VWRL prices rescaled to VWCE's level at its first month-end are used.
+- Yahoo monthly adjusted prices are resampled to calendar month-end, as in the
+  notebook. Before VWCE lists, adjusted VWRL monthly prices fill the core and
+  benchmark history; observed VWCE prices take over once available.
 - Returns are monthly simple returns. Means are annualized by 12, volatility
   by the square root of 12, and beta is not annualized.
 - Measures include return, volatility, Sharpe ratio, alpha, beta, tracking
