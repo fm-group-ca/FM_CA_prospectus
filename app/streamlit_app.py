@@ -41,8 +41,8 @@ REBALANCE_MONTHS = {
 
 st.markdown(f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
-html,body,[class*="css"],.stApp {{font-family:'Manrope',sans-serif;color:{TEXT};}}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+html,body,[class*="css"],.stApp {{font-family:'Inter',sans-serif;font-feature-settings:'tnum' 1,'lnum' 1;color:{TEXT};}}
 .stApp {{background:radial-gradient(900px 500px at 8% -10%,rgba(88,195,242,.16),transparent 58%),radial-gradient(850px 460px at 100% 0%,rgba(132,146,255,.13),transparent 55%),{BG};}}
 #MainMenu,footer {{visibility:hidden;}}
 header[data-testid="stHeader"] {{visibility:visible !important;height:3rem;background:transparent !important;}}
@@ -52,7 +52,7 @@ div[data-testid="stSidebarCollapsedControl"] button::after {{content:"⚙";font-
 button[data-testid="stExpandSidebarButton"] {{position:fixed !important;left:.35rem !important;top:.35rem !important;z-index:10001 !important;}}
 button[data-testid="stExpandSidebarButton"] {{display:flex !important;align-items:center !important;justify-content:center !important;visibility:visible !important;opacity:1 !important;width:118px !important;min-width:118px !important;height:42px !important;padding:0 !important;text-align:center !important;line-height:1 !important;border:1px solid #3B4D6B !important;border-radius:13px !important;background:linear-gradient(145deg,#1d3153,#111d34) !important;color:{TEXT} !important;box-shadow:0 8px 22px rgba(0,0,0,.3),0 0 18px rgba(88,195,242,.12) !important;}}
 button[data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"] {{display:none !important;}}
-button[data-testid="stExpandSidebarButton"]::after {{content:"Personalize";display:block;margin:auto;font-family:Manrope,sans-serif;font-size:.82rem;font-weight:700;letter-spacing:.015em;line-height:1;text-align:center;color:#a7dfff;}}
+button[data-testid="stExpandSidebarButton"]::after {{content:"Personalize";display:block;margin:auto;font-family:Inter,sans-serif;font-size:.82rem;font-weight:700;letter-spacing:.015em;line-height:1;text-align:center;color:#a7dfff;}}
 div[data-testid="stPlotlyChart"] .modebar-btn[data-title="Download plot as a PNG"] {{display:none !important;}}
 .block-container {{padding-top:3.9rem;padding-bottom:4rem;max-width:1380px;}}
 section[data-testid="stSidebar"] {{background:linear-gradient(160deg,#10182D,#0c1428);border-right:1px solid {LINE};box-shadow:18px 0 45px rgba(0,0,0,.3);}}
@@ -160,6 +160,21 @@ div[data-testid="stAppViewContainer"] button[kind="secondary"] p,div[data-testid
 @media (max-width:760px) {{.team-grid {{grid-template-columns:repeat(2,minmax(0,1fr));}}.team-card {{gap:9px;padding:10px;}}.portrait {{flex-basis:40px;height:40px;font-size:16px;}}.person-role {{font-size:.55rem;}}.hero {{padding:1.15rem;}}}}
 @media (max-width:470px) {{.team-grid {{grid-template-columns:1fr;}}}}
 @media (prefers-reduced-motion:reduce) {{*,*::before,*::after {{scroll-behavior:auto !important;animation-duration:.01ms !important;transition-duration:.01ms !important;}}}}
+/* --- Variant A: polish (same structure) --- */
+.hero {{padding:1.15rem 1.4rem 1.1rem;box-shadow:none;}}
+.hero h1 {{font-size:clamp(1.7rem,3vw,2.35rem);}}
+.team-grid {{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:1rem;}}
+.team-card {{flex-direction:column;text-align:center;min-height:0;padding:10px 6px;gap:6px;box-shadow:none;}}
+.team-card .person-role {{font-size:.56rem;letter-spacing:.04em;}}
+.kpi,.panel,.measure-table,.method-card,.drift-wrap,div[data-testid="stPlotlyChart"],.team-card {{box-shadow:none !important;}}
+div[data-baseweb="tab-list"] {{background:#0f1830;border:1px solid {LINE};border-radius:12px;padding:4px;gap:4px;width:max-content;max-width:100%;}}
+button[data-baseweb="tab"] {{border-radius:9px;padding:.35rem .95rem !important;height:auto;}}
+button[data-baseweb="tab"][aria-selected="true"] {{background:#1d3153;}}
+div[data-baseweb="tab-highlight"],div[data-baseweb="tab-border"] {{display:none;}}
+.block-container h3 {{font-size:1.05rem !important;font-weight:700;margin:1.4rem 0 .6rem;padding-left:.6rem;border-left:3px solid {BLUE};}}
+.kpi .value {{font-size:1.5rem;}}
+@media(max-width:760px) {{.team-grid {{grid-template-columns:repeat(3,minmax(0,1fr));}}}}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -203,9 +218,9 @@ def plot_layout(fig, height=380, legend=True):
     fig.update_layout(
         height=height, margin=dict(l=12, r=18, t=22, b=14),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Manrope", color=TEXT, size=12), showlegend=legend,
+        font=dict(family="Inter", color=TEXT, size=12), showlegend=legend,
         hovermode="x unified", legend=dict(orientation="h", y=1.08, x=0, font=dict(color=TEXT, size=11)),
-        hoverlabel=dict(bgcolor=PANEL, bordercolor=LINE, font=dict(family="Manrope", color=TEXT)),
+        hoverlabel=dict(bgcolor=PANEL, bordercolor=LINE, font=dict(family="Inter", color=TEXT)),
         xaxis=dict(showgrid=False, linecolor=LINE, tickfont=dict(color=MUTED)),
         yaxis=dict(gridcolor=LINE, zerolinecolor=LINE, tickfont=dict(color=MUTED)))
     return fig
@@ -239,9 +254,9 @@ MEASURE_HELP = {
     "Max drawdown": "Largest peak-to-trough fall in cumulative portfolio value during the selected sample. It describes the worst historical decline, not a future limit.",
 }
 SERIES_HELP = {
-    "VMFP · net": "Strategy return after estimated transaction costs.",
-    "VMFP · gross": "Strategy return before estimated transaction costs.",
-    "VWCE benchmark": "Broad global equity benchmark in EUR; shown for comparison.",
+    "VMFP (net)": "Fund return after modelled transaction costs.",
+    "VMFP (gross)": "Strategy return before estimated transaction costs.",
+    "Benchmark (VWCE)": "Broad global equity benchmark in EUR; shown for comparison.",
 }
 
 def main():
@@ -260,7 +275,7 @@ def main():
               ("Isotta", "I", "Backtest & implementation", "isotta.png"),
               ("Martim", "M", "Performance & risk analysis", "martim.jpeg"),
               ("Hajna", "H", "App design & development", "hajna.png")]
-    team = ['<div class="team-heading">The people behind the portfolio</div><div class="team-grid">']
+    team = ['<div class="team-heading">Portfolio team</div><div class="team-grid">']
     for name, initial, role, filename in people:
         photo = TEAM_PHOTO_DIR / filename
         if photo.is_file():
@@ -272,7 +287,6 @@ def main():
         team.append(f'<div class="team-card">{avatar}<div><div class="person-name">{escape(name)}</div>'
                     f'<div class="person-role">{escape(role)}</div></div></div>')
     team.append("</div>")
-    st.markdown("".join(team), unsafe_allow_html=True)
     with st.sidebar:
         st.markdown("## Personalize strategy")
         st.caption("Adjust the portfolio mix, rebalance schedule, trading costs and sample dates here. The headline figures show the change against the fund rule.")
@@ -360,29 +374,28 @@ def main():
             f'<div class="value">{escape(value)}</div><div class="detail">{detail}</div></div>',
             unsafe_allow_html=True)
 
-    t_perf, t_explore, t_risk, t_port, t_method = st.tabs(
-        ["Performance", "Explore", "Risk", "Portfolio", "Strategy & method"])
+    t_perf, t_risk, t_port, t_explore, t_method = st.tabs(
+        ["Performance", "Risk", "Portfolio", "Sensitivity", "Methodology"])
     with t_perf:
-        st.markdown('<div class="panel"><h3>Growth of €1</h3><div class="sub">Net portfolio performance against the world-equity benchmark. Hover over the chart for exact values.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="panel"><h3>Cumulative performance</h3><div class="sub">Growth of €1 invested at the start of the period, fund net of transaction costs versus the benchmark (VWCE). Hypothetical backtest; past performance is not a reliable indicator of future results.</div></div>', unsafe_allow_html=True)
         fig = go.Figure()
-        fig.add_scatter(x=cum_net.index, y=cum_net, name="VMFP · net", mode="lines", line=dict(color=AQUA, width=3.2),
+        fig.add_scatter(x=cum_net.index, y=cum_net, name="VMFP (net)", mode="lines", line=dict(color=AQUA, width=2.2),
                         hovertemplate="%{x|%b %Y}<br>Strategy · net: €%{y:.2f}<br>Portfolio growth after estimated trading costs.<extra></extra>")
-        fig.add_scatter(x=cum_bench.index, y=cum_bench, name="VWCE benchmark", mode="lines", line=dict(color=BENCH, width=2.2, dash="dot"),
+        fig.add_scatter(x=cum_bench.index, y=cum_bench, name="Benchmark (VWCE)", mode="lines", line=dict(color=BENCH, width=1.6),
                         hovertemplate="%{x|%b %Y}<br>VWCE benchmark: €%{y:.2f}<br>Growth of the broad global equity benchmark from €1.<extra></extra>")
         plot_layout(fig, 420)
-        fig.update_yaxes(title="Value of €1", rangemode="tozero")
-        fig.update_xaxes(title=None, rangeslider=dict(visible=True, thickness=.055, bgcolor=PANEL),
-                         rangeselector=dict(bgcolor=PANEL, activecolor=BLUE, font=dict(color=TEXT),
+        fig.update_yaxes(title="Value of €1", tickprefix="€", tickformat=".2f")
+        fig.update_xaxes(title=None, rangeselector=dict(bgcolor=PANEL, activecolor=BLUE, font=dict(color=TEXT), x=1, xanchor="right", y=1.12,
                                             buttons=[dict(count=3, label="3Y", step="year", stepmode="backward"),
                                                      dict(count=5, label="5Y", step="year", stepmode="backward"),
                                                      dict(count=10, label="10Y", step="year", stepmode="backward"),
                                                      dict(step="all", label="All")]))
         st.plotly_chart(fig, use_container_width=True)
-        st.markdown(f'<div class="note">Observed period {first:%b %Y}–{last:%b %Y}. Net strategy value €{cum_net.iloc[-1]:.2f}. VWCE benchmark value €{cum_bench.iloc[-1]:.2f}.</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="note">Observed period {first:%b %Y}–{last:%b %Y}. Fund value €{cum_net.iloc[-1]:.2f}; benchmark value €{cum_bench.iloc[-1]:.2f}.</div>', unsafe_allow_html=True)
 
-        st.markdown("### Returns by period")
-        tr = pd.DataFrame({"VMFP · net": trailing_returns(rets["ptf_net"]), "VWCE benchmark": trailing_returns(rets["bench"])})
-        tr["Difference"] = tr["VMFP · net"] - tr["VWCE benchmark"]
+        st.markdown("### Annualized performance")
+        tr = pd.DataFrame({"VMFP (net)": trailing_returns(rets["ptf_net"]), "Benchmark (VWCE)": trailing_returns(rets["bench"])})
+        tr["Difference"] = tr["VMFP (net)"] - tr["Benchmark (VWCE)"]
         tr_fmt = pd.DataFrame({"Period": tr.index})
         for c in tr.columns:
             tr_fmt[c] = [f"{v:+.2f} pp" if c == "Difference" else f"{v:.2%}" for v in tr[c] * (100 if c == "Difference" else 1)]
@@ -390,15 +403,15 @@ def main():
         st.markdown(f'<div class="note">Annualized compound returns over the last 1, 3, 5 and 10 years to {last:%b %Y}, and since {first:%b %Y}, as on fund factsheets. '
                     'They differ from the arithmetic averages in the table above. Past performance does not predict future returns.</div>', unsafe_allow_html=True)
 
-        table = pd.DataFrame({"VMFP · net": stats, "VMFP · gross": gross_stats, "VWCE benchmark": bench_stats})
+        table = pd.DataFrame({"VMFP (net)": stats, "VMFP (gross)": gross_stats, "Benchmark (VWCE)": bench_stats})
         formatted = table.copy().astype(object)
         pct_metrics = {"Annualized return", "Annualized volatility", "Alpha (annualized)", "Tracking error", "Max drawdown"}
         for metric in table.index:
             formatted.loc[metric] = [
                 (f"{v:.2%}" if metric in pct_metrics else f"{v:.2f}") if pd.notna(v) else "—"
                 for v in table.loc[metric]]
-        st.markdown("### Performance measures")
-        measure_columns = [("VMFP · net", "col-net"), ("VMFP · gross", "col-gross"), ("VWCE benchmark", "col-bench")]
+        st.markdown("### Risk and return measures")
+        measure_columns = [("VMFP (net)", "col-net"), ("VMFP (gross)", "col-gross"), ("Benchmark (VWCE)", "col-bench")]
         measure_html = ['<table class="measure-table"><thead><tr><th>Measure</th>']
         measure_html.extend(f'<th class="{klass}">{tip_html(escape(name), SERIES_HELP[name])}</th>' for name, klass in measure_columns)
         measure_html.append('</tr></thead><tbody>')
@@ -412,7 +425,7 @@ def main():
         st.markdown(f'<div class="note">Average annual rebalancing turnover {rebal_turnover:.2%} (the initial purchase, 100% turnover, is charged once in the first month). Annual cost drag {annual_drag_bps/10_000:.2%} (gross minus net average return).</div>', unsafe_allow_html=True)
 
     with t_explore:
-        st.markdown('<div class="panel"><h3>Monthly return map</h3><div class="sub">Monthly net portfolio returns.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="panel"><h3>Monthly returns</h3><div class="sub">Net fund return in each month of the selected period.</div></div>', unsafe_allow_html=True)
         monthly = rets["ptf_net"].rename("return").to_frame()
         monthly["Year"] = monthly.index.year
         monthly["Month"] = monthly.index.month
@@ -435,7 +448,7 @@ def main():
         fig.update_yaxes(title=None, autorange="reversed", showgrid=False, dtick=1)
         st.plotly_chart(fig, use_container_width=True)
 
-        st.markdown('<div class="panel"><h3>Allocation sensitivity</h3><div class="sub">Historical net Sharpe ratios over global-core weights and value shares. Other assumptions stay as selected.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="panel"><h3>Allocation sensitivity: Sharpe ratio</h3><div class="sub">Historical net Sharpe ratios over global-core weights and value shares. Other assumptions stay as selected.</div></div>', unsafe_allow_html=True)
         cores, values = [50, 60, 70, 80, 90], [0, 25, 50, 75, 100]
         z = np.zeros((len(values), len(cores)))
         for yi, value_pct in enumerate(values):
@@ -458,12 +471,12 @@ def main():
         st.caption("Historical in-sample sensitivity, not an optimization or a forecast.")
 
     with t_risk:
-        st.markdown('<div class="panel"><h3>Drawdowns</h3><div class="sub">Decline from the previous peak; negative values show historical losses.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="panel"><h3>Drawdown</h3><div class="sub">Fall from the previous peak in the value of €1, month-end data, fund net of costs versus the benchmark.</div></div>', unsafe_allow_html=True)
         fig = go.Figure()
-        fig.add_scatter(x=dd_net.index, y=dd_net, name="VMFP · net", fill="tozeroy",
+        fig.add_scatter(x=dd_net.index, y=dd_net, name="VMFP (net)", fill="tozeroy",
                         line=dict(color=AQUA, width=2.4), fillcolor="rgba(75,214,207,.15)",
                         hovertemplate="%{x|%b %Y}<br>Strategy drawdown: %{y:.1%}<br>Fall from the strategy's previous peak.<extra></extra>")
-        fig.add_scatter(x=dd_bench.index, y=dd_bench, name="VWCE benchmark", line=dict(color=BENCH, width=1.8, dash="dot"),
+        fig.add_scatter(x=dd_bench.index, y=dd_bench, name="Benchmark (VWCE)", line=dict(color=BENCH, width=1.4),
                         hovertemplate="%{x|%b %Y}<br>VWCE drawdown: %{y:.1%}<br>Fall from the benchmark's previous peak.<extra></extra>")
         plot_layout(fig, 340)
         fig.update_yaxes(title="From previous peak", tickformat=".0%")
@@ -481,15 +494,22 @@ def main():
 
         annual = rets[["ptf_net", "bench"]].resample("YE").apply(lambda x: (1 + x).prod() - 1)
         annual.index = annual.index.year
+        labels = [str(y) for y in annual.index]          # partial first and last years flagged, as on factsheets
+        if first.month != 1:
+            labels[0] += f" (from {first:%b})"
+        if last.month != 12:
+            labels[-1] += f" (to {last:%b})"
+        annual.index = labels
         fig = go.Figure()
-        fig.add_bar(x=annual.index, y=annual["ptf_net"], name="VMFP · net", marker_color=AQUA,
+        fig.add_bar(x=annual.index, y=annual["ptf_net"], name="VMFP (net)", marker_color=AQUA, text=annual["ptf_net"], texttemplate="%{text:.1%}", textposition="outside", textfont=dict(size=10, color=TEXT),
                     hovertemplate="Year %{x}<br>Strategy · net: %{y:.1%}<br>Calendar-year return after estimated transaction costs.<extra></extra>")
-        fig.add_bar(x=annual.index, y=annual["bench"], name="VWCE benchmark", marker_color=BENCH,
+        fig.add_bar(x=annual.index, y=annual["bench"], name="Benchmark (VWCE)", marker_color=BENCH, text=annual["bench"], texttemplate="%{text:.1%}", textposition="outside", textfont=dict(size=10, color=MUTED),
                     hovertemplate="Year %{x}<br>VWCE benchmark: %{y:.1%}<br>Calendar-year return for the global equity benchmark.<extra></extra>")
         plot_layout(fig, 320)
-        fig.update_layout(barmode="group")
+        fig.update_layout(barmode="group", bargap=.25, uniformtext_minsize=8, uniformtext_mode="hide")
+        fig.update_xaxes(type="category")
         fig.update_yaxes(title="Calendar-year return", tickformat=".0%")
-        st.markdown("### Calendar-year returns")
+        st.markdown("### Calendar year performance")
         st.plotly_chart(fig, use_container_width=True)
 
         st.markdown("### Rolling 60-month alpha and beta")
@@ -550,14 +570,14 @@ def main():
         facts = [("Benchmark", "VWCE (FTSE All-World)"), ("Rebalancing", rebal), ("Trading cost", f"{cost_bps} bps per unit of turnover"),
                  ("Weighted TER", f"{w_ter:.2%} a year"), ("Currency", "EUR, Xetra listings"), ("Risk-free rate", "3-month Euribor (ECB)"),
                  ("Sample", f"{first:%b %Y} – {last:%b %Y}"), ("Structure", "Long-only, no leverage")]
-        st.markdown('<div class="panel"><h3>Fund facts</h3><div class="sub">Key terms of the selected portfolio. TERs from the issuers\' factsheets (prospectus Table 2); they are already reflected in ETF prices.</div></div>'
+        st.markdown('<div class="panel"><h3>Key facts</h3><div class="sub">Main terms of the selected portfolio. TERs from the issuers\' factsheets (prospectus Table 2); they are already reflected in ETF prices.</div></div>'
                     '<div class="facts-grid">' + "".join(f'<div class="fact"><div class="k">{escape(k)}</div><div class="v">{escape(v)}</div></div>' for k, v in facts) + '</div>',
                     unsafe_allow_html=True)
         holdings = pd.DataFrame({"ETF": [HOLDINGS[t].split(" · ")[1] for t in TICKERS], "Role": [HOLDINGS[t].split(" · ")[0] for t in TICKERS],
                                  "Ticker": TICKERS, "Target weight": [f"{weights[t]:.0%}" for t in TICKERS], "TER": [f"{TER[t]:.2%}" for t in TICKERS]})
         st.markdown(html_table(holdings), unsafe_allow_html=True)
         st.markdown("")
-        st.markdown('<div class="panel"><h3>Portfolio allocation over time</h3><div class="sub">Three holdings only; the stacked shares sum to 100% every month. Hover for exact weights.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="panel"><h3>Allocation history</h3><div class="sub">Start-of-month weight of each holding. Weights drift with returns and are reset to target at each scheduled rebalance.</div></div>', unsafe_allow_html=True)
         weight_cols = [f"w_{ticker}" for ticker in TICKERS]
         if all(c in rets.columns for c in weight_cols):
             fig = go.Figure()
@@ -595,7 +615,7 @@ def main():
                 drift_html.append(f'<div class="num">{delta_pp:+.1f} pp</div>')
             drift_html.append('</div></div>')
             st.markdown(''.join(drift_html), unsafe_allow_html=True)
-        st.markdown('<div class="panel"><h3>Target allocation</h3><div class="sub">Your portfolio mix at the scheduled rebalance.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="panel"><h3>Target allocation</h3><div class="sub">Weights restored at each scheduled rebalance.</div></div>', unsafe_allow_html=True)
         alloc_col, list_col = st.columns([.9, 1.1])
         with alloc_col:
             fig = go.Figure(go.Pie(
@@ -624,7 +644,7 @@ def main():
         st.caption("The target mix is restored at each scheduled rebalance; holdings drift with returns between rebalances.")
 
     with t_method:
-        st.markdown('<div class="panel"><h3>Strategy & method</h3><div class="sub">A rules-based global equity portfolio with explicit factor tilts, scheduled rebalancing and transparent historical testing.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="panel"><h3>Methodology</h3><div class="sub">A rules-based global equity portfolio with explicit factor tilts, scheduled rebalancing and transparent historical testing.</div></div>', unsafe_allow_html=True)
         core_tip, value_tip, momentum_tip = "VWCE", "IS3S", "IS3R"
         default_rebalance_tip, default_cost_tip = "Annual · December", "50 bps"
         horizon_tip = "investment horizon"
@@ -658,6 +678,7 @@ def main():
         method_html.append('</div>')
         st.markdown(''.join(method_html), unsafe_allow_html=True)
 
+    st.markdown('<div style="height:1.5rem"></div>' + "".join(team), unsafe_allow_html=True)
     st.divider()
     st.caption("Value-Momentum Factor Portfolio (VMFP) · Group CA · 2270 Financial Modeling · Nova SBE · Historical backtest, not investment advice.")
 
