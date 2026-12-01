@@ -32,7 +32,10 @@ The notebook fetches adjusted monthly EUR ETF prices from Yahoo Finance and
 3-month Euribor from the ECB Data Portal. It contains no local data-file dependency. Before
 VWCE's July 2019 listing, adjusted VWRL prices are used as the FTSE All-World
 history proxy. The notebook includes a row-by-row check against the app's
-backtest function when run from the repository.
+backtest function when run from the repository. The app follows the notebook's
+turnover convention (half the sum of absolute weight changes), does not charge
+the initial allocation, and deducts transaction costs from monthly simple
+returns. App and notebook use identical monthly timing and performance formulas.
 
 ## Run the app locally
 
@@ -54,7 +57,7 @@ settings drawer. There are no portfolio report or dashboard downloads.
 
 Before submission, run it once in a fresh Colab session. The notebook and app
 currently use annual December rebalancing, target weights of 70% VWCE, 15% value
-and 15% momentum, 0.50% transaction cost per unit of turnover (initial purchase charged), and VWCE as the
+and 15% momentum, 0.50% transaction cost per unit of one-way turnover (initial allocation not charged), and VWCE as the
 benchmark. See the notebook for all conventions and data dates.
 
 ## Submission items still to complete

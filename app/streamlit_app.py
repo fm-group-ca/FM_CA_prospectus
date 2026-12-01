@@ -274,7 +274,7 @@ def main():
             st.markdown('<div class="section-title">Key facts</div>', unsafe_allow_html=True)
             w_ter = sum(TER[t] * weights_of(FUND["core"], FUND["value_share"])[t] for t in TICKERS)
             facts = [("Asset class", "Equity"), ("Benchmark", "Vanguard FTSE All-World (VWCE)"), ("Holdings", "3 UCITS ETFs (Xetra, EUR)"),
-                     ("Rebalancing", "Annual, end of December"), ("Weighted TER", f"{w_ter:.2%}"), ("Transaction cost", "0.50% per unit of turnover"),
+                     ("Rebalancing", "Annual, December"), ("Weighted TER", f"{w_ter:.2%}"), ("Transaction cost", "0.50% per one-way turnover"),
                      ("Risk-free rate", "3-month Euribor (ECB)"), ("Backtest period", f"{first:%b %Y} – {last:%b %Y}"),
                      ("Base currency", "EUR"), ("Use of derivatives", "No")]
             st.markdown('<div class="facts" style="grid-template-columns:1fr">' + "".join(
@@ -336,7 +336,7 @@ def main():
         st.markdown(table(pd.DataFrame(rows, columns=["Measure", "VMFP (net)", "VMFP (gross)", "Benchmark (VWCE)"])), unsafe_allow_html=True)
         st.markdown(f'<div class="note">Monthly simple returns in EUR, {first:%b %Y} to {last:%b %Y} ({len(fund)} months). Means ×12, volatilities ×√12; '
                     'Sharpe ratio and alpha use the 3-month Euribor; beta is not annualized; information ratio = active return / tracking error. '
-                    f'Average annual rebalancing turnover {(fund["turnover"].sum() - 1) / (len(fund) / 12):.2%}; annual cost drag '
+                    f'Average annual rebalancing turnover {fund["turnover"].sum() / (len(fund) / 12):.2%}; annual cost drag '
                     f'{12 * (fund["ptf_gross"].mean() - fund["ptf_net"].mean()):.2%}.</div>', unsafe_allow_html=True)
 
     # --- Scenario builder -------------------------------------------------------------------
@@ -407,7 +407,7 @@ def main():
             m = perf_stats(r_["ptf_net"], r_["bench"], r_["r_f"], PERIODS)
             yrs = len(r_) / 12
             rows.append([lab, f"{m['Annualized return']:.2%}", f"{m['Annualized volatility']:.2%}", f"{m['Sharpe ratio']:.2f}",
-                         f"{(r_['turnover'].sum() - 1) / yrs:.2%}", f"{12 * (r_['ptf_gross'].mean() - r_['ptf_net'].mean()):.2%}"])
+                         f"{r_['turnover'].sum() / yrs:.2%}", f"{12 * (r_['ptf_gross'].mean() - r_['ptf_net'].mean()):.2%}"])
         st.markdown(table(pd.DataFrame(rows, columns=["Rebalancing", "Return", "Volatility", "Sharpe", "Turnover / yr", "Cost drag / yr"])), unsafe_allow_html=True)
 
     # --- Risk -----------------------------------------------------------------------------
@@ -486,8 +486,9 @@ def main():
             'taken at each month-end. Before VWCE listed in July 2019, VWRL prices rescaled to VWCE\'s level are used for the core and the benchmark. '
             'The risk-free rate is the monthly average 3-month Euribor from the ECB Data Portal.</p></div>'
             '<div><div class="sub-title">Backtest</div><p class="objective" style="font-size:.88rem">Each month the Fund earns the ETF returns weighted by the weights '
-            'held at the start of the month, so no decision uses future data. Weights drift between rebalances and are reset to target at the end of each '
-            'scheduled month. Turnover is the sum of absolute weight changes; each unit costs 0.5%, and the initial purchase is charged once.</p></div>'
+            'held at the start of the month. At the start of a scheduled rebalance month, weights reset to target using prior month-end information. '
+            'Weights drift between rebalances. One-way turnover is half the sum of absolute weight changes; cost is 0.5% per unit of one-way turnover. '
+            'The initial allocation is not charged.</p></div>'
             '<div><div class="sub-title">Measures</div><p class="objective" style="font-size:.88rem">Monthly simple returns; means ×12, volatilities ×√12. '
             'Sharpe ratio on excess returns over Euribor. Alpha and beta from the regression of fund on benchmark excess returns (beta not annualized). '
             'Information ratio = annualized active return / tracking error.</p></div>'
