@@ -2,12 +2,15 @@
 
 Public app: https://vmfp-group-ca.streamlit.app/
 
-The app explores the Group CA Value–Momentum Factor Portfolio using the
-notebook's default holdings: 70% VWCE, 15% value and 15% momentum. The **Personalize** button opens the side drawer for allocation, rebalance, transaction-cost
-and sample-date controls. The main page begins with the six-person team. Tabs
-cover performance, allocation exploration, risk, portfolio holdings, and
-strategy/methodology. Hover explanations remain on relevant financial terms;
-there are no information glyphs or report-download features.
+The app presents the Group CA Value-Momentum Factor Portfolio (VMFP) as a fund
+page: key figures against the benchmark, an overview with key facts and holdings,
+performance (calendar-year, annualized and cumulative returns, risk and return
+measures), risk (drawdowns, rolling alpha and beta, key risks) and methodology.
+The **Scenario builder** lets the user change the core weight, the split between
+the value and momentum tilts, the rebalancing frequency, the transaction cost and
+the sample dates, and compares the result with the fund rule (70% VWCE, 15% IS3S,
+15% IS3R, annual December rebalancing, 0.5% cost) and the benchmark. With the
+fund rule the app reproduces the notebook and Table 4 of the prospectus.
 
 ## Run locally
 
