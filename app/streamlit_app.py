@@ -10,11 +10,12 @@ import streamlit as st
 import yfinance as yf
 from fm_core import backtest, growth, perf_stats
 
-st.set_page_config(page_title="Portfolio Strategy | Group CA", page_icon="📈", layout="wide",
+st.set_page_config(page_title="VMFP | Group CA", page_icon="📈", layout="wide",
                    initial_sidebar_state="collapsed")
 BG, PANEL, TEXT = "#070E22", "#151E33", "#F3F6FB"
 BLUE, VIOLET, AQUA = "#58C3F2", "#8492FF", "#4BD6CF"
 MUTED, LINE, GOOD, BAD = "#9AA8C0", "#29344C", "#3DDBA0", "#FF6B7A"
+BENCH = "#C3CCDB"   # benchmark: neutral colour so it is easy to tell apart from the fund
 TICKERS = ["VWCE.DE", "IS3S.DE", "IS3R.DE"]
 TEAM_PHOTO_DIR = Path(__file__).resolve().parent / "assets" / "team"
 HOLDINGS = {
@@ -44,13 +45,15 @@ button[data-testid="stExpandSidebarButton"] {{display:flex !important;align-item
 button[data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"] {{display:none !important;}}
 button[data-testid="stExpandSidebarButton"]::after {{content:"Personalize";display:block;margin:auto;font-family:Manrope,sans-serif;font-size:.82rem;font-weight:700;letter-spacing:.015em;line-height:1;text-align:center;color:#a7dfff;}}
 div[data-testid="stPlotlyChart"] .modebar-btn[data-title="Download plot as a PNG"] {{display:none !important;}}
-.block-container {{padding-top:1.55rem;padding-bottom:4rem;max-width:1380px;}}
+.block-container {{padding-top:3.9rem;padding-bottom:4rem;max-width:1380px;}}
 section[data-testid="stSidebar"] {{background:linear-gradient(160deg,#10182D,#0c1428);border-right:1px solid {LINE};box-shadow:18px 0 45px rgba(0,0,0,.3);}}
 section[data-testid="stSidebar"] * {{color:#E8EEF3 !important;}}
 section[data-testid="stSidebar"] h2,section[data-testid="stSidebar"] h3 {{color:#fff !important;font-weight:700;}}
 .hero {{padding:1.4rem 1.65rem 1.25rem;margin-bottom:1.1rem;border:1px solid #293b58;border-radius:20px;background:linear-gradient(125deg,rgba(23,39,67,.98),rgba(17,27,51,.96) 58%,rgba(26,39,66,.94));box-shadow:0 22px 55px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.035);}}
 .hero h1 {{font-size:clamp(2rem,4vw,3rem);font-weight:800;letter-spacing:-.045em;line-height:1.05;margin:0 0 .45rem;background:linear-gradient(92deg,#fff 0%,#a7dfff 55%,{BLUE} 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}}
-.hero p {{color:{MUTED};font-size:.94rem;max-width:66ch;line-height:1.5;margin:0;}}
+.hero p {{color:{MUTED};font-size:.94rem;max-width:80ch;line-height:1.55;margin:0;}}
+.hero p b {{color:{TEXT};}}
+.hero-kicker {{color:{BLUE};font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.5rem;}}
 .block-container div[data-testid="stVerticalBlockBorderWrapper"] {{border-color:#33425f !important;border-radius:17px !important;background:linear-gradient(145deg,rgba(21,32,55,.98),rgba(13,23,42,.99)) !important;box-shadow:0 16px 38px rgba(0,0,0,.22) !important;}}
 div[data-testid="stAppViewContainer"] label,div[data-testid="stAppViewContainer"] label *,div[data-testid="stAppViewContainer"] [data-testid="stWidgetLabel"],div[data-testid="stAppViewContainer"] [data-testid="stWidgetLabel"] * {{color:#DCE7F8 !important;opacity:1 !important;font-weight:600 !important;}}
 .chips {{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.85rem;}}
@@ -60,17 +63,18 @@ div[data-testid="stAppViewContainer"] label,div[data-testid="stAppViewContainer"
 .team-heading:after {{content:'';height:1px;flex:1;background:linear-gradient(90deg,{LINE},transparent);}}
 .team-grid {{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:1.35rem;}}
 .team-card {{display:flex;align-items:center;gap:12px;min-height:76px;padding:11px 14px;border:1px solid {LINE};border-radius:14px;background:linear-gradient(145deg,rgba(23,34,59,.96),rgba(17,27,49,.96));box-shadow:0 10px 24px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.025);transition:transform .24s,border-color .24s,box-shadow .24s;}}
-.team-card:hover {{transform:translateY(-4px);border-color:#4c7298;box-shadow:0 16px 32px rgba(0,0,0,.28),0 0 22px rgba(88,195,242,.08);}}
+.team-card:hover {{border-color:#4c7298;box-shadow:0 16px 32px rgba(0,0,0,.28),0 0 22px rgba(88,195,242,.08);}}
 .portrait {{display:flex;flex:0 0 46px;height:46px;align-items:center;justify-content:center;border-radius:50%;color:#9ce0ff;font-weight:800;font-size:18px;background:radial-gradient(circle at 35% 25%,#354e76,#1d2b49 70%);border:1px solid #476184;box-shadow:0 0 18px rgba(88,195,242,.12);overflow:hidden;}}
 .portrait-photo {{display:block;width:46px;height:46px;object-fit:cover;object-position:center 34%;border-radius:50%;border:1px solid #476184;box-shadow:0 0 18px rgba(88,195,242,.12);}}
 .person-name {{color:{TEXT};font-weight:700;font-size:.91rem;line-height:1.25;}}
 .person-role {{color:{MUTED};font-size:.62rem;letter-spacing:.075em;text-transform:uppercase;line-height:1.4;margin-top:4px;}}
 .kpi {{background:linear-gradient(150deg,rgba(25,41,70,.97),rgba(17,27,49,.98));border:1px solid {LINE};border-radius:15px;padding:1rem 1.15rem;height:100%;box-shadow:0 13px 28px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.025);transition:border-color .22s,transform .22s,box-shadow .22s;}}
-.kpi:hover {{border-color:{BLUE};transform:translateY(-4px);box-shadow:0 18px 34px rgba(0,0,0,.28),0 0 20px rgba(88,195,242,.08);}}
+.kpi:hover {{border-color:{BLUE};box-shadow:0 18px 34px rgba(0,0,0,.28),0 0 20px rgba(88,195,242,.08);}}
 .kpi .label {{color:{MUTED};font-size:.77rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;}}
 .kpi .value {{font-size:1.65rem;font-weight:800;letter-spacing:-.025em;margin-top:.18rem;color:{TEXT};}}
 .kpi .detail {{font-size:.74rem;margin-top:.25rem;color:{MUTED};}}
 .panel {{background:linear-gradient(145deg,rgba(21,30,51,.97),rgba(15,24,44,.99));border:1px solid {LINE};border-radius:16px;padding:1.05rem 1.2rem .9rem;box-shadow:0 15px 34px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.025);}}
+.panel {{margin-bottom:.75rem;}}
 .panel h3 {{font-size:1.05rem;font-weight:700;margin:0 0 .15rem;color:{TEXT};}}
 .sub,.note {{color:{MUTED};font-size:.84rem;line-height:1.65;}}
 .measure-table {{width:100%;border-collapse:separate;border-spacing:0;overflow:visible;border:1px solid {LINE};border-radius:14px;background:linear-gradient(145deg,rgba(21,30,51,.97),rgba(15,24,44,.99));box-shadow:0 14px 32px rgba(0,0,0,.2);font-size:.88rem;}}
@@ -80,7 +84,7 @@ div[data-testid="stAppViewContainer"] label,div[data-testid="stAppViewContainer"
 .measure-table tbody tr:last-child td {{border-bottom:0;}}
 .measure-table .col-net {{color:{AQUA};font-weight:700;}}
 .measure-table .col-gross {{color:{MUTED};font-weight:700;}}
-.measure-table .col-bench {{color:{BLUE};font-weight:700;}}
+.measure-table .col-bench {{color:{BENCH};font-weight:700;}}
 .allocation-layout {{display:grid;grid-template-columns:minmax(230px,.9fr) minmax(260px,1.1fr);align-items:center;gap:22px;}}
 .allocation-list {{display:grid;gap:15px;}}
 .allocation-row {{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:.45rem 0;border-bottom:1px solid rgba(41,52,76,.72);}}
@@ -126,15 +130,17 @@ div[data-testid="stPlotlyChart"] {{background:rgba(21,30,51,.65);border:1px soli
 div[data-testid="stMetric"] {{background:linear-gradient(150deg,rgba(25,41,70,.97),rgba(17,27,49,.98));border:1px solid {LINE};border-radius:14px;padding:16px;box-shadow:0 10px 25px rgba(0,0,0,.18);}}
 div[data-testid="stMetricLabel"] p {{color:{MUTED} !important;font-size:.74rem !important;text-transform:uppercase;letter-spacing:.04em;}}
 div[data-testid="stMetricValue"] {{color:{TEXT} !important;font-weight:800;}}
-button[data-baseweb="tab"] {{font-weight:600;color:{MUTED};}}
-button[data-baseweb="tab"][aria-selected="true"] {{color:{TEXT};}}
+button[data-baseweb="tab"] {{font-weight:600;}}
+button[data-baseweb="tab"] p {{color:{MUTED} !important;font-size:.95rem !important;}}
+button[data-baseweb="tab"]:hover p {{color:{TEXT} !important;}}
+button[data-baseweb="tab"][aria-selected="true"] p {{color:{TEXT} !important;}}
+div[data-baseweb="tab-list"] {{margin-top:1rem;gap:.4rem;}}
 div[data-testid="stSidebar"] .stButton button {{background:#172542;border:1px solid {LINE};border-radius:10px;font-weight:600;box-shadow:0 5px 14px rgba(0,0,0,.18);}}
 div[data-testid="stSidebar"] .stButton button:hover {{border-color:{BLUE};}}
 div[data-testid="stAppViewContainer"] button[kind="secondary"],div[data-testid="stAppViewContainer"] button[kind="primary"],div[data-testid="stFormSubmitButton"] button {{background:#172542 !important;color:{TEXT} !important;border:1px solid #3B4D6B !important;border-radius:10px !important;box-shadow:0 6px 16px rgba(0,0,0,.2) !important;}}
 div[data-testid="stAppViewContainer"] button[kind="secondary"]:hover,div[data-testid="stAppViewContainer"] button[kind="primary"]:hover {{background:#203453 !important;border-color:{BLUE} !important;color:#fff !important;}}
 div[data-testid="stAppViewContainer"] button[kind="secondary"] p,div[data-testid="stAppViewContainer"] button[kind="primary"] p {{color:inherit !important;}}
 @media(max-width:720px) {{.allocation-layout {{grid-template-columns:1fr;gap:0;}}.measure-table th,.measure-table td {{padding:.68rem .55rem;font-size:.78rem;}}.method-grid {{grid-template-columns:1fr;}}.drift-grid {{grid-template-columns:1.15fr .9fr .9fr .9fr;gap:.4rem;font-size:.72rem;}}}}
-@supports (animation-timeline:view()) {{.team-card,.kpi,.panel,div[data-testid="stPlotlyChart"] {{animation:rise-in linear both;animation-timeline:view();animation-range:entry 0% entry 42%;}}@keyframes rise-in {{from {{opacity:.15;transform:translateY(30px) scale(.99);filter:blur(3px);}}to {{opacity:1;transform:translateY(0) scale(1);filter:blur(0);}}}}}}
 @media (max-width:760px) {{.team-grid {{grid-template-columns:repeat(2,minmax(0,1fr));}}.team-card {{gap:9px;padding:10px;}}.portrait {{flex-basis:40px;height:40px;font-size:16px;}}.person-role {{font-size:.55rem;}}.hero {{padding:1.15rem;}}}}
 @media (max-width:470px) {{.team-grid {{grid-template-columns:1fr;}}}}
 @media (prefers-reduced-motion:reduce) {{*,*::before,*::after {{scroll-behavior:auto !important;animation-duration:.01ms !important;transition-duration:.01ms !important;}}}}
@@ -216,7 +222,15 @@ SERIES_HELP = {
 }
 
 def main():
-    st.markdown('<div class="hero"><h1>Portfolio Strategy</h1><p>Global equity core with value and momentum tilts.</p></div>', unsafe_allow_html=True)
+    st.markdown('<div class="hero"><div class="hero-kicker">Group CA · 2270 Financial Modeling · Nova SBE</div>'
+                '<h1>Value-Momentum Factor Portfolio (VMFP)</h1>'
+                '<p>A long-only global equity fund: a world equity core with a value tilt and a momentum tilt, '
+                'rebalanced to fixed target weights every December. Change the assumptions with <b>Personalize</b> '
+                'and compare the result with the VWCE benchmark.</p>'
+                '<div class="chips"><span class="chip"><b>70%</b> VWCE core</span><span class="chip"><b>15%</b> IS3S value</span>'
+                '<span class="chip"><b>15%</b> IS3R momentum</span><span class="chip">Benchmark <b>VWCE</b></span>'
+                '<span class="chip">Risk-free <b>3M Euribor</b></span><span class="chip">Reporting currency <b>EUR</b></span></div></div>',
+                unsafe_allow_html=True)
     people = [("Lúcia", "L", "Strategy & investor profile", "lucia.png"),
               ("Asia", "A", "Asset selection & allocation", "asia.jpeg"),
               ("Pietro", "P", "Data collection & preparation", "pietro.png"),
@@ -302,7 +316,7 @@ def main():
         fig = go.Figure()
         fig.add_scatter(x=cum_net.index, y=cum_net, name="VMFP · net", mode="lines", line=dict(color=AQUA, width=3.2),
                         hovertemplate="%{x|%b %Y}<br>Strategy · net: €%{y:.2f}<br>Portfolio growth after estimated trading costs.<extra></extra>")
-        fig.add_scatter(x=cum_bench.index, y=cum_bench, name="VWCE benchmark", mode="lines", line=dict(color=BLUE, width=2.6),
+        fig.add_scatter(x=cum_bench.index, y=cum_bench, name="VWCE benchmark", mode="lines", line=dict(color=BENCH, width=2.2, dash="dot"),
                         hovertemplate="%{x|%b %Y}<br>VWCE benchmark: €%{y:.2f}<br>Growth of the broad global equity benchmark from €1.<extra></extra>")
         plot_layout(fig, 420)
         fig.update_yaxes(title="Value of €1", rangemode="tozero")
@@ -357,7 +371,7 @@ def main():
         plot_layout(fig, max(340, 34 * len(monthly_map.index) + 115), legend=False)
         fig.update_layout(hovermode="closest", margin=dict(l=12, r=18, t=16, b=14))
         fig.update_xaxes(side="top", title=None, showgrid=False)
-        fig.update_yaxes(title=None, autorange="reversed", showgrid=False)
+        fig.update_yaxes(title=None, autorange="reversed", showgrid=False, dtick=1)
         st.plotly_chart(fig, use_container_width=True)
 
         st.markdown('<div class="panel"><h3>Allocation sensitivity</h3><div class="sub">Historical net Sharpe ratios over global-core weights and value shares. Other assumptions stay as selected.</div></div>', unsafe_allow_html=True)
@@ -388,7 +402,7 @@ def main():
         fig.add_scatter(x=dd_net.index, y=dd_net, name="VMFP · net", fill="tozeroy",
                         line=dict(color=AQUA, width=2.4), fillcolor="rgba(75,214,207,.15)",
                         hovertemplate="%{x|%b %Y}<br>Strategy drawdown: %{y:.1%}<br>Fall from the strategy's previous peak.<extra></extra>")
-        fig.add_scatter(x=dd_bench.index, y=dd_bench, name="VWCE benchmark", line=dict(color=BLUE, width=2),
+        fig.add_scatter(x=dd_bench.index, y=dd_bench, name="VWCE benchmark", line=dict(color=BENCH, width=1.8, dash="dot"),
                         hovertemplate="%{x|%b %Y}<br>VWCE drawdown: %{y:.1%}<br>Fall from the benchmark's previous peak.<extra></extra>")
         plot_layout(fig, 340)
         fig.update_yaxes(title="From previous peak", tickformat=".0%")
@@ -399,7 +413,7 @@ def main():
         fig = go.Figure()
         fig.add_bar(x=annual.index, y=annual["ptf_net"], name="VMFP · net", marker_color=AQUA,
                     hovertemplate="Year %{x}<br>Strategy · net: %{y:.1%}<br>Calendar-year return after estimated transaction costs.<extra></extra>")
-        fig.add_bar(x=annual.index, y=annual["bench"], name="VWCE benchmark", marker_color=BLUE,
+        fig.add_bar(x=annual.index, y=annual["bench"], name="VWCE benchmark", marker_color=BENCH,
                     hovertemplate="Year %{x}<br>VWCE benchmark: %{y:.1%}<br>Calendar-year return for the global equity benchmark.<extra></extra>")
         plot_layout(fig, 320)
         fig.update_layout(barmode="group")
@@ -480,7 +494,7 @@ def main():
             drift_html.append('</div></div>')
             st.markdown(''.join(drift_html), unsafe_allow_html=True)
         st.markdown('<div class="panel"><h3>Target allocation</h3><div class="sub">Your portfolio mix at the scheduled rebalance.</div></div>', unsafe_allow_html=True)
-        alloc_col, list_col = st.columns([.9, 1.1], vertical_alignment="center")
+        alloc_col, list_col = st.columns([.9, 1.1])
         with alloc_col:
             fig = go.Figure(go.Pie(
                 labels=["Global equity core · VWCE", "Value factor · IS3S", "Momentum factor · IS3R"],
@@ -488,7 +502,8 @@ def main():
                 marker=dict(colors=[BLUE, VIOLET, AQUA], line=dict(color=PANEL, width=4)),
                 textinfo="none", hovertemplate="%{label}<br>Target weight %{percent}<extra></extra>"))
             plot_layout(fig, 300, legend=False)
-            fig.update_layout(annotations=[], margin=dict(l=4, r=4, t=4, b=4))
+            fig.update_layout(annotations=[], margin=dict(l=20, r=20, t=20, b=20))
+            fig.update_traces(domain=dict(x=[0, 1], y=[0, 1]))
             st.plotly_chart(fig, use_container_width=True)
         with list_col:
             allocation_rows = []
@@ -514,14 +529,14 @@ def main():
         method_html = ['<div class="method-grid">']
         method_html.append(
             '<section class="method-card"><div class="method-kicker">01 · Investor profile</div><h4>Long-term growth investor</h4>'
-            f'<p>Designed for a euro-area investor with a {horizon_tip} of 10+ years who can tolerate substantial equity drawdowns. The strategy is fully invested in equities and is not intended for near-term spending or capital preservation.</p></section>')
+            f'<p>Designed for a euro-area investor with an {horizon_tip} of 10+ years who can tolerate substantial equity drawdowns. The strategy is fully invested in equities and is not intended for near-term spending or capital preservation.</p></section>')
         method_html.append(
             '<section class="method-card"><div class="method-kicker">02 · Portfolio construction</div><h4>Global core, two factor tilts</h4><ul>'
             f'<li><b style="color:{BLUE}">{core_tip} · {weights["VWCE.DE"]:.0%}</b> — diversified global-market core.</li>'
             f'<li><b style="color:{VIOLET}">{value_tip} · {weights["IS3S.DE"]:.0%}</b> — systematic value exposure.</li>'
             f'<li><b style="color:{AQUA}">{momentum_tip} · {weights["IS3R.DE"]:.0%}</b> — systematic momentum exposure.</li>'
             '</ul><p>The factor sleeves test whether value and recent relative strength complemented a diversified global core in the observed sample. Neither factor premium is guaranteed.</p>'
-            f'<p><b>Assignment baseline</b> 70% / 15% / 15% · {default_rebalance_tip} · {default_cost_tip}.</p></section>')
+            f'<p><b>Fund rule</b> 70% / 15% / 15% · {default_rebalance_tip} · {default_cost_tip}.</p></section>')
         method_html.append(
             '<section class="method-card"><div class="method-kicker">03 · Rules & execution</div><h4>Monthly return model, scheduled rebalance</h4>'
             f'<p>The selected schedule is <b>{escape(rebal)}</b>. At each rebalance, holdings return to target weights; between rebalances, weights drift with relative returns. Rebalancing trades happen at the end of each scheduled month, so the next month starts at target weights; a month’s return never sets the allocation earning that same month.</p>'
@@ -537,12 +552,12 @@ def main():
         method_html.append(
             '<section class="method-card"><div class="method-kicker">06 · Research disclosure</div><h4>Model ownership</h4>'
             '<p>Claude and OpenAI Codex assisted with app design and implementation and with comparing the app against the assignment and notebook assumptions. The team remains responsible for the strategy, data choices and interpretation.</p>'
-            '<p>The notebook implements data preparation, the portfolio backtest, and all reported performance measures. Its backtest is checked row by row against the app calculation from the repository.</p></section>')
+            '<p>The app uses the same data sources and backtest conventions as the notebook, so with the default settings it reproduces the performance figures reported in the prospectus.</p></section>')
         method_html.append('</div>')
         st.markdown(''.join(method_html), unsafe_allow_html=True)
 
     st.divider()
-    st.caption("2270 Financial Modeling · Nova SBE · Group CA · AI-assisted development disclosed.")
+    st.caption("Value-Momentum Factor Portfolio (VMFP) · Group CA · 2270 Financial Modeling · Nova SBE · Historical backtest, not investment advice.")
 
 if __name__ == "__main__":
     main()
