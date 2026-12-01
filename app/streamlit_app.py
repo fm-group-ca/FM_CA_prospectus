@@ -22,6 +22,7 @@ ROLES = {"VWCE.DE": "World equity core", "IS3S.DE": "Value tilt", "IS3R.DE": "Mo
 TER = {"VWCE.DE": 0.0014, "IS3S.DE": 0.0025, "IS3R.DE": 0.0025}   # prospectus Table 2
 CORE_PROXY, BENCHMARK, RF_SERIES = "VWRL.AS", "VWCE.DE", "M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA"
 PERIODS = 12
+DATA_CACHE_REVISION = "notebook-parity-2026-12-01"
 REBALANCE_MONTHS = {"Annual (December)": (12,), "Semi-annual": (6, 12),
                     "Quarterly": (3, 6, 9, 12), "Monthly": tuple(range(1, 13))}
 FUND = {"core": 70, "value_share": 50, "rebal": "Annual (December)", "cost": 50,
@@ -113,7 +114,7 @@ div[data-testid="stPlotlyChart"] {{border:0;}}
 """, unsafe_allow_html=True)
 
 @st.cache_data(ttl=6 * 60 * 60, show_spinner="Loading adjusted monthly data…")
-def load_data(start: date, end: date):
+def load_data(start: date, end: date, cache_revision: str = DATA_CACHE_REVISION):
     """Fetch EUR ETF prices from Yahoo and monthly Euribor from the ECB."""
     tickers = list(dict.fromkeys(TICKERS + [CORE_PROXY]))
     # daily prices resampled to month-end (Yahoo's 1mo bars contain stale month-end values)
@@ -144,6 +145,7 @@ def load_data(start: date, end: date):
                    index=rf_index, name="r_f").div(1200)
     returns = returns.join(rf.reindex(returns.index, method="ffill").rename("r_f")).dropna()
     returns.attrs["rf_last_observation"] = rf.last_valid_index()
+    returns.attrs["cache_revision"] = cache_revision
     if returns.empty:
         raise ValueError("No complete monthly observations remain after cleaning.")
     return returns
@@ -212,7 +214,7 @@ def main():
         st.session_state.setdefault(k, v); st.session_state.setdefault(k + "_prev", v)
 
     try:
-        data = load_data(FUND["start"], FUND["end"])
+        data = load_data(FUND["start"], FUND["end"], DATA_CACHE_REVISION)
         fund = run(data, FUND["core"], FUND["value_share"], FUND["rebal"], FUND["cost"])
     except Exception as exc:
         st.error(f"Could not load the data: {exc}")
@@ -363,7 +365,7 @@ def main():
         if (end - start).days < 365:
             st.warning("Choose a period of at least 12 months, so the annualized measures are meaningful."); st.stop()
         try:
-            d2 = load_data(start, end)
+            d2 = load_data(start, end, DATA_CACHE_REVISION)
             sc = run(d2, core, value_share, rebal, cost)
             base = run(d2, FUND["core"], FUND["value_share"], FUND["rebal"], FUND["cost"])
         except Exception as exc:
