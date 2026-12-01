@@ -90,3 +90,47 @@ def backtest(asset_returns, target_weights, benchmark_returns, risk_free,
                                 columns=[f"w_{ticker}" for ticker in columns])
     result = result.join(weight_frame)
     return result
+
+
+# --- Extra app tables (same inputs and conventions as notebook section 5) -----
+def rolling_greeks(r, bench, r_f, window=60, periods=12):
+    # rolling beta and annualized alpha on excess returns (notebook section 5.7)
+    r_ex, b_ex = r - r_f, bench - r_f
+    beta = r_ex.rolling(window).cov(b_ex) / b_ex.rolling(window).var()
+    alpha = periods * (r_ex.rolling(window).mean() - beta * b_ex.rolling(window).mean())
+    return pd.DataFrame({'alpha': alpha, 'beta': beta}).dropna()
+
+
+def trailing_returns(r, years=(1, 3, 5, 10), periods=12):
+    # annualized compound return over the last n years and since the start (factsheet style)
+    out = {}
+    for y in years:
+        n = y * periods
+        if len(r) >= n:
+            out[f'{y}Y'] = (1 + r.iloc[-n:]).prod() ** (periods / n) - 1
+    out['Since start'] = (1 + r).prod() ** (periods / len(r)) - 1
+    return pd.Series(out)
+
+
+def top_drawdowns(r, n=3):
+    # largest peak-to-trough falls of the growth-of-1 series, with recovery dates
+    v = growth(r)
+    dd = v / v.cummax() - 1
+    episodes, start = [], None
+    for date, x in dd.items():
+        if x < 0 and start is None:
+            start = date
+        if x == 0 and start is not None:
+            seg = dd.loc[start:date]
+            episodes.append((start, seg.idxmin(), date, seg.min()))
+            start = None
+    if start is not None:
+        seg = dd.loc[start:]
+        episodes.append((start, seg.idxmin(), None, seg.min()))
+    rows = []
+    for s, trough, end, depth in sorted(episodes, key=lambda e: e[3])[:n]:
+        peak = dd.index[dd.index.get_loc(s) - 1]
+        rows.append({'Peak': peak, 'Trough': trough, 'Recovered': end, 'Depth': depth,
+                     'Months to trough': len(dd.loc[peak:trough]) - 1,
+                     'Months to recover': None if end is None else len(dd.loc[trough:end]) - 1})
+    return pd.DataFrame(rows)

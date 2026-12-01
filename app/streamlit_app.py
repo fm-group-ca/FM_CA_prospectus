@@ -8,7 +8,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 import yfinance as yf
-from fm_core import backtest, growth, perf_stats
+from fm_core import backtest, growth, perf_stats, rolling_greeks, top_drawdowns, trailing_returns
 
 st.set_page_config(page_title="VMFP | Group CA", page_icon="📈", layout="wide",
                    initial_sidebar_state="collapsed")
@@ -25,6 +25,15 @@ HOLDINGS = {
 }
 CORE_PROXY, BENCHMARK, RF_SERIES = "VWRL.AS", "VWCE.DE", "M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA"
 PERIODS = 12
+# fund rule as stated in the prospectus (defaults of every control)
+DEFAULTS = {"main_core_pct": 70, "main_value_share": 50, "main_rebalance": "Annual (December)",
+            "main_cost_bps": 50, "main_start_date": date(2015, 1, 1), "main_end_date": date(2026, 11, 1)}
+TER = {"VWCE.DE": 0.0014, "IS3S.DE": 0.0025, "IS3R.DE": 0.0025}   # ongoing charges, prospectus Table 2
+
+def reset_to_fund():
+    for key, value in DEFAULTS.items():
+        st.session_state[key] = value
+
 REBALANCE_MONTHS = {
     "Annual (December)": (12,), "Semi-annual": (6, 12),
     "Quarterly": (3, 6, 9, 12), "Monthly": tuple(range(1, 13)),
@@ -73,6 +82,13 @@ div[data-testid="stAppViewContainer"] label,div[data-testid="stAppViewContainer"
 .kpi .label {{color:{MUTED};font-size:.77rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;}}
 .kpi .value {{font-size:1.65rem;font-weight:800;letter-spacing:-.025em;margin-top:.18rem;color:{TEXT};}}
 .kpi .detail {{font-size:.74rem;margin-top:.25rem;color:{MUTED};}}
+.kpi .detail .up {{color:{GOOD};font-weight:700;}} .kpi .detail .down {{color:{BAD};font-weight:700;}}
+.scenario {{margin:.2rem 0 .8rem;padding:.65rem .9rem;border:1px solid #6b5a2e;border-radius:12px;background:rgba(255,198,109,.08);color:#FFDCA0;font-size:.84rem;}}
+.facts-grid {{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:.2rem 0 1rem;}}
+.fact {{padding:.75rem .9rem;border:1px solid {LINE};border-radius:12px;background:rgba(21,30,51,.9);}}
+.fact .k {{color:{MUTED};font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;}}
+.fact .v {{color:{TEXT};font-size:.95rem;font-weight:700;margin-top:.2rem;}}
+@media(max-width:720px) {{.facts-grid {{grid-template-columns:repeat(2,minmax(0,1fr));}}}}
 .panel {{background:linear-gradient(145deg,rgba(21,30,51,.97),rgba(15,24,44,.99));border:1px solid {LINE};border-radius:16px;padding:1.05rem 1.2rem .9rem;box-shadow:0 15px 34px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.025);}}
 .panel {{margin-bottom:.75rem;}}
 .panel h3 {{font-size:1.05rem;font-weight:700;margin:0 0 .15rem;color:{TEXT};}}
@@ -200,6 +216,13 @@ def allocation_weights(core_pct, value_share_pct):
     return {"VWCE.DE": core_pct / 100, "IS3S.DE": value_weight / 100,
             "IS3R.DE": (factor - value_weight) / 100}
 
+def html_table(df, first_col_left=True):
+    """Render a small DataFrame of already formatted strings in the app's table style."""
+    head = "".join(f"<th>{escape(str(c))}</th>" for c in df.columns)
+    body = "".join("<tr>" + "".join(f"<td>{escape(str(v))}</td>" for v in row) + "</tr>"
+                   for row in df.itertuples(index=False))
+    return f'<table class="measure-table"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+
 def tip_html(label, explanation, class_name="tip"):
     """Render a hover-only explanation that vanishes immediately on pointer exit."""
     return (f'<span class="{escape(class_name, quote=True)}" tabindex="0" '
@@ -252,14 +275,17 @@ def main():
     st.markdown("".join(team), unsafe_allow_html=True)
     with st.sidebar:
         st.markdown("## Personalize strategy")
-        st.caption("Adjust the portfolio mix, rebalance schedule, trading costs and sample dates here.")
-        core_pct = st.slider("Global equity core", 50, 90, 70, 1, format="%d%%", key="main_core_pct")
-        value_share = st.slider("Value share of factor allocation", 0, 100, 50, 5, key="main_value_share")
-        rebal = st.selectbox("Rebalance schedule", list(REBALANCE_MONTHS), index=0, key="main_rebalance")
-        cost_bps = st.slider("Trading cost (bps)", 0, 50, 50, 5, key="main_cost_bps")
+        st.caption("Adjust the portfolio mix, rebalance schedule, trading costs and sample dates here. The headline figures show the change against the fund rule.")
+        for key, value in DEFAULTS.items():
+            st.session_state.setdefault(key, value)
+        core_pct = st.slider("Global equity core", 50, 90, step=1, format="%d%%", key="main_core_pct")
+        value_share = st.slider("Value share of factor allocation", 0, 100, step=5, key="main_value_share")
+        rebal = st.selectbox("Rebalance schedule", list(REBALANCE_MONTHS), key="main_rebalance")
+        cost_bps = st.slider("Trading cost (bps)", 0, 50, step=5, key="main_cost_bps")
         st.markdown("### History")
-        start = st.date_input("Start date", value=date(2015, 1, 1), min_value=date(2000, 1, 1), key="main_start_date")
-        end = st.date_input("End date (exclusive)", value=date(2026, 11, 1), key="main_end_date")
+        start = st.date_input("Start date", min_value=date(2000, 1, 1), key="main_start_date")
+        end = st.date_input("End date (exclusive)", key="main_end_date")
+        st.button("Reset to fund rule", on_click=reset_to_fund, use_container_width=True)
         st.caption("Benchmark: VWCE.DE in EUR. Risk-free rate: three-month Euribor from the ECB Data Portal.")
 
     if start >= end:
@@ -295,18 +321,43 @@ def main():
     annual_drag_bps = PERIODS * (rets["ptf_gross"].mean() - rets["ptf_net"].mean()) * 10_000
     first, last = rets.index[0], rets.index[-1]
 
+    # the fund rule (70/15/15, December, 50 bps) on the same sample, to show what the user's changes do
+    is_fund_rule = (core_pct, value_share, rebal, cost_bps) == (
+        DEFAULTS["main_core_pct"], DEFAULTS["main_value_share"], DEFAULTS["main_rebalance"], DEFAULTS["main_cost_bps"])
+    base_stats = None
+    if not is_fund_rule:
+        base = backtest(data[TICKERS], allocation_weights(DEFAULTS["main_core_pct"], DEFAULTS["main_value_share"]),
+                        data[BENCHMARK], data["r_f"], rebalance_months=REBALANCE_MONTHS[DEFAULTS["main_rebalance"]],
+                        transaction_cost=DEFAULTS["main_cost_bps"] / 10_000)
+        base_stats = perf_stats(base["ptf_net"], base["bench"], base["r_f"], PERIODS)
+
+    def kpi_detail(metric, pct):
+        if base_stats is None:
+            return f"Fund rule · Benchmark {bench_stats[metric]:.2%}" if metric in ("Annualized return", "Annualized volatility") else (
+                f"Fund rule · Benchmark {bench_stats[metric]:.2f}" if metric == "Sharpe ratio" else "Fund rule · vs VWCE")
+        diff = stats[metric] - base_stats[metric]
+        diff = round(diff * 100, 2) if pct else round(diff, 2)            # compare what is displayed
+        better = -diff if metric == "Annualized volatility" else diff   # lower volatility is better
+        cls = "up" if better > 0 else ("down" if better < 0 else "")
+        text = f"{diff:+.2f} pp" if pct else f"{diff:+.2f}"
+        return f'<span class="{cls}">{text}</span> vs fund rule'
+
     kpis = [
-        ("Annualized return", f"{stats['Annualized return']:.2%}"),
-        ("Annualized volatility", f"{stats['Annualized volatility']:.2%}"),
-        ("Sharpe ratio", f"{stats['Sharpe ratio']:.2f}"),
-        ("Alpha", f"{stats['Alpha (annualized)']:.2%}"),
-        ("Information ratio", f"{stats['Information ratio']:.2f}"),
+        ("Annualized return", f"{stats['Annualized return']:.2%}", kpi_detail("Annualized return", True)),
+        ("Annualized volatility", f"{stats['Annualized volatility']:.2%}", kpi_detail("Annualized volatility", True)),
+        ("Sharpe ratio", f"{stats['Sharpe ratio']:.2f}", kpi_detail("Sharpe ratio", False)),
+        ("Alpha", f"{stats['Alpha (annualized)']:.2%}", kpi_detail("Alpha (annualized)", True)),
+        ("Information ratio", f"{stats['Information ratio']:.2f}", kpi_detail("Information ratio", False)),
     ]
+    if not is_fund_rule:
+        st.markdown('<div class="scenario">Personalized scenario: the headline figures and charts use your settings. '
+                    'The small figures show the change against the fund rule (70/15/15, December rebalance, 50 bps) on the same sample.</div>',
+                    unsafe_allow_html=True)
     cols = st.columns(5)
-    for col, (label, value) in zip(cols, kpis):
+    for col, (label, value, detail) in zip(cols, kpis):
         col.markdown(
             f'<div class="kpi"><div class="label">{escape(label)}</div>'
-            f'<div class="value">{escape(value)}</div></div>',
+            f'<div class="value">{escape(value)}</div><div class="detail">{detail}</div></div>',
             unsafe_allow_html=True)
 
     t_perf, t_explore, t_risk, t_port, t_method = st.tabs(
@@ -328,6 +379,16 @@ def main():
                                                      dict(step="all", label="All")]))
         st.plotly_chart(fig, use_container_width=True)
         st.markdown(f'<div class="note">Observed period {first:%b %Y}–{last:%b %Y}. Net strategy value €{cum_net.iloc[-1]:.2f}. VWCE benchmark value €{cum_bench.iloc[-1]:.2f}.</div>', unsafe_allow_html=True)
+
+        st.markdown("### Returns by period")
+        tr = pd.DataFrame({"VMFP · net": trailing_returns(rets["ptf_net"]), "VWCE benchmark": trailing_returns(rets["bench"])})
+        tr["Difference"] = tr["VMFP · net"] - tr["VWCE benchmark"]
+        tr_fmt = pd.DataFrame({"Period": tr.index})
+        for c in tr.columns:
+            tr_fmt[c] = [f"{v:+.2f} pp" if c == "Difference" else f"{v:.2%}" for v in tr[c] * (100 if c == "Difference" else 1)]
+        st.markdown(html_table(tr_fmt), unsafe_allow_html=True)
+        st.markdown(f'<div class="note">Annualized compound returns over the last 1, 3, 5 and 10 years to {last:%b %Y}, and since {first:%b %Y}, as on fund factsheets. '
+                    'They differ from the arithmetic averages in the table above. Past performance does not predict future returns.</div>', unsafe_allow_html=True)
 
         table = pd.DataFrame({"VMFP · net": stats, "VMFP · gross": gross_stats, "VWCE benchmark": bench_stats})
         formatted = table.copy().astype(object)
@@ -408,6 +469,16 @@ def main():
         fig.update_yaxes(title="From previous peak", tickformat=".0%")
         st.plotly_chart(fig, use_container_width=True)
 
+        st.markdown("### Largest drawdowns")
+        tdd = top_drawdowns(rets["ptf_net"])
+        tdd_fmt = pd.DataFrame({
+            "Peak": [f"{d:%b %Y}" for d in tdd["Peak"]], "Trough": [f"{d:%b %Y}" for d in tdd["Trough"]],
+            "Fall": [f"{d:.2%}" for d in tdd["Depth"]], "Months to trough": tdd["Months to trough"].astype(int),
+            "Recovered": [f"{d:%b %Y}" if pd.notna(d) else "Not yet" for d in tdd["Recovered"]],
+            "Months to recover": [str(int(m)) if pd.notna(m) else "—" for m in tdd["Months to recover"]]})
+        st.markdown(html_table(tdd_fmt), unsafe_allow_html=True)
+        st.markdown('<div class="note">Month-end values, net of costs. Recovered = first month back at the previous peak.</div>', unsafe_allow_html=True)
+
         annual = rets[["ptf_net", "bench"]].resample("YE").apply(lambda x: (1 + x).prod() - 1)
         annual.index = annual.index.year
         fig = go.Figure()
@@ -420,6 +491,26 @@ def main():
         fig.update_yaxes(title="Calendar-year return", tickformat=".0%")
         st.markdown("### Calendar-year returns")
         st.plotly_chart(fig, use_container_width=True)
+
+        st.markdown("### Rolling 60-month alpha and beta")
+        rg = rolling_greeks(rets["ptf_net"], rets["bench"], rets["r_f"])
+        if rg.empty:
+            st.info("Choose a sample of more than 60 months to see rolling estimates.")
+        else:
+            fig = go.Figure()
+            fig.add_scatter(x=rg.index, y=rg["alpha"], name="Alpha (annualized, left)", line=dict(color=AQUA, width=2.4),
+                            hovertemplate="%{x|%b %Y}<br>60-month alpha: %{y:.2%}<extra></extra>")
+            fig.add_scatter(x=rg.index, y=rg["beta"], name="Beta (right)", yaxis="y2", line=dict(color=BENCH, width=1.8, dash="dot"),
+                            hovertemplate="%{x|%b %Y}<br>60-month beta: %{y:.2f}<extra></extra>")
+            plot_layout(fig, 320)
+            fig.add_hline(y=0, line=dict(color=MUTED, width=1, dash="dash"))
+            fig.update_layout(yaxis=dict(title="Alpha", tickformat=".1%"),
+                              yaxis2=dict(title="Beta", overlaying="y", side="right", showgrid=False, tickformat=".2f", tickfont=dict(color=MUTED)))
+            st.plotly_chart(fig, use_container_width=True)
+            neg = (rg["alpha"] < 0).mean()
+            st.markdown(f'<div class="note">Each point uses the previous 60 months, as in notebook section 5.7. Alpha was negative in {neg:.0%} of the windows '
+                        f'(lowest {rg["alpha"].min():.2%} in {rg["alpha"].idxmin():%b %Y}); beta stayed between {rg["beta"].min():.2f} and {rg["beta"].max():.2f}.</div>',
+                        unsafe_allow_html=True)
 
         st.markdown("### Rebalancing trade-off")
         comparisons = []
@@ -455,6 +546,17 @@ def main():
         st.markdown(''.join(compare_html), unsafe_allow_html=True)
 
     with t_port:
+        w_ter = sum(TER[t] * weights[t] for t in TICKERS)
+        facts = [("Benchmark", "VWCE (FTSE All-World)"), ("Rebalancing", rebal), ("Trading cost", f"{cost_bps} bps per unit of turnover"),
+                 ("Weighted TER", f"{w_ter:.2%} a year"), ("Currency", "EUR, Xetra listings"), ("Risk-free rate", "3-month Euribor (ECB)"),
+                 ("Sample", f"{first:%b %Y} – {last:%b %Y}"), ("Structure", "Long-only, no leverage")]
+        st.markdown('<div class="panel"><h3>Fund facts</h3><div class="sub">Key terms of the selected portfolio. TERs from the issuers\' factsheets (prospectus Table 2); they are already reflected in ETF prices.</div></div>'
+                    '<div class="facts-grid">' + "".join(f'<div class="fact"><div class="k">{escape(k)}</div><div class="v">{escape(v)}</div></div>' for k, v in facts) + '</div>',
+                    unsafe_allow_html=True)
+        holdings = pd.DataFrame({"ETF": [HOLDINGS[t].split(" · ")[1] for t in TICKERS], "Role": [HOLDINGS[t].split(" · ")[0] for t in TICKERS],
+                                 "Ticker": TICKERS, "Target weight": [f"{weights[t]:.0%}" for t in TICKERS], "TER": [f"{TER[t]:.2%}" for t in TICKERS]})
+        st.markdown(html_table(holdings), unsafe_allow_html=True)
+        st.markdown("")
         st.markdown('<div class="panel"><h3>Portfolio allocation over time</h3><div class="sub">Three holdings only; the stacked shares sum to 100% every month. Hover for exact weights.</div></div>', unsafe_allow_html=True)
         weight_cols = [f"w_{ticker}" for ticker in TICKERS]
         if all(c in rets.columns for c in weight_cols):
