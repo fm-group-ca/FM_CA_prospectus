@@ -1,5 +1,5 @@
 # Streamlit app dependencies. The notebook installs its own extras in Colab.
-streamlit>=1.40,<2
+streamlit>=1.50,<2
 altair>=5.4,<6
 yfinance>=0.2.50
 pandas>=2.2,<4

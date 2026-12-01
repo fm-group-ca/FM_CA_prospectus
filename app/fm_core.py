@@ -16,7 +16,7 @@ def growth(r, ret_type='simple'):
         v = r.cumsum().apply(np.exp)
     else:
         v = (1 + r).cumprod()
-    start = pd.Series([1.0], index=[r.index[0] - pd.offsets.MonthBegin(1)])
+    start = pd.Series([1.0], index=[r.index[0] - pd.offsets.MonthEnd(1)])   # end of the month before the first return
     return pd.concat([start, v])
 
 
@@ -41,12 +41,14 @@ def perf_stats(r, bench, r_f, periods=12, ret_type='simple'):
 
 def backtest(asset_returns, target_weights, benchmark_returns, risk_free,
              rebalance_months=(12,), transaction_cost=0.005):
-    """Monthly long-only backtest; weights drift between scheduled rebalances.
+    """Monthly long-only backtest, same conventions as notebook section 4.
 
-    Rebalance trades are made at the start of the month, using the prior
-    month's close. Turnover is one-way (half the sum of absolute weight
-    changes); costs are charged against that month's portfolio return.
-    Initial allocation is not charged.
+    Weights drift with returns during the month. At the END of each
+    rebalancing month (e.g. December) the drifted weights are reset to target,
+    so the next month starts at target weights (no look-ahead).
+    Turnover = sum of absolute weight changes; the initial purchase from cash
+    counts as 100% turnover in the first month. Cost = turnover x rate,
+    charged multiplicatively: net = (1 + gross) x (1 - cost) - 1.
     """
     columns = list(target_weights)
     frame = pd.concat(
@@ -61,20 +63,25 @@ def backtest(asset_returns, target_weights, benchmark_returns, risk_free,
     weights = target.copy()
     rows = []
     weight_rows = []
-    for date, row in frame.iterrows():
-        turnover = 0.0
-        if date.month in rebalance_months and len(rows):
-            turnover = 0.5 * np.abs(target - weights).sum()
-            weights = target.copy()
-        gross = float(np.dot(weights, row[columns].to_numpy(dtype=float)))
-        cost = turnover * transaction_cost
-        weight_rows.append(weights.copy())
-        rows.append((gross - cost, gross, float(row["bench"]),
-                     float(row["r_f"]), turnover, cost))
-        denominator = 1 + gross
-        if denominator <= 0:
+    for i, (date, row) in enumerate(frame.iterrows()):
+        r = row[columns].to_numpy(dtype=float)
+        weight_rows.append(weights.copy())             # start-of-month weights
+        gross = float(np.dot(weights, r))
+        if 1 + gross <= 0:
             raise ValueError("Portfolio value reached zero; cannot continue.")
-        weights = weights * (1 + row[columns].to_numpy(dtype=float)) / denominator
+        drifted = weights * (1 + r) / (1 + gross)      # weights at month-end
+        turnover = 0.0
+        if date.month in rebalance_months:             # rebalance at month-end
+            turnover = np.abs(target - drifted).sum()
+            weights = target.copy()
+        else:
+            weights = drifted
+        if i == 0:                                     # initial purchase from cash
+            turnover += target.sum()
+        cost = turnover * transaction_cost
+        net = (1 + gross) * (1 - cost) - 1
+        rows.append((net, gross, float(row["bench"]), float(row["r_f"]),
+                     turnover, cost))
 
     result = pd.DataFrame(rows, index=frame.index, columns=[
         "ptf_net", "ptf_gross", "bench", "r_f", "turnover", "cost"
@@ -83,3 +90,47 @@ def backtest(asset_returns, target_weights, benchmark_returns, risk_free,
                                 columns=[f"w_{ticker}" for ticker in columns])
     result = result.join(weight_frame)
     return result
+
+
+# --- Extra app tables (same inputs and conventions as notebook section 5) -----
+def rolling_greeks(r, bench, r_f, window=60, periods=12):
+    # rolling beta and annualized alpha on excess returns (notebook section 5.7)
+    r_ex, b_ex = r - r_f, bench - r_f
+    beta = r_ex.rolling(window).cov(b_ex) / b_ex.rolling(window).var()
+    alpha = periods * (r_ex.rolling(window).mean() - beta * b_ex.rolling(window).mean())
+    return pd.DataFrame({'alpha': alpha, 'beta': beta}).dropna()
+
+
+def trailing_returns(r, years=(1, 3, 5, 10), periods=12):
+    # annualized compound return over the last n years and since the start (factsheet style)
+    out = {}
+    for y in years:
+        n = y * periods
+        if len(r) >= n:
+            out[f'{y}Y'] = (1 + r.iloc[-n:]).prod() ** (periods / n) - 1
+    out['Since start'] = (1 + r).prod() ** (periods / len(r)) - 1
+    return pd.Series(out)
+
+
+def top_drawdowns(r, n=3):
+    # largest peak-to-trough falls of the growth-of-1 series, with recovery dates
+    v = growth(r)
+    dd = v / v.cummax() - 1
+    episodes, start = [], None
+    for date, x in dd.items():
+        if x < 0 and start is None:
+            start = date
+        if x == 0 and start is not None:
+            seg = dd.loc[start:date]
+            episodes.append((start, seg.idxmin(), date, seg.min()))
+            start = None
+    if start is not None:
+        seg = dd.loc[start:]
+        episodes.append((start, seg.idxmin(), None, seg.min()))
+    rows = []
+    for s, trough, end, depth in sorted(episodes, key=lambda e: e[3])[:n]:
+        peak = dd.index[dd.index.get_loc(s) - 1]
+        rows.append({'Peak': peak, 'Trough': trough, 'Recovered': end, 'Depth': depth,
+                     'Months to trough': len(dd.loc[peak:trough]) - 1,
+                     'Months to recover': None if end is None else len(dd.loc[trough:end]) - 1})
+    return pd.DataFrame(rows)
