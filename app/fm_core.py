@@ -16,7 +16,7 @@ def growth(r, ret_type='simple'):
         v = r.cumsum().apply(np.exp)
     else:
         v = (1 + r).cumprod()
-    start = pd.Series([1.0], index=[r.index[0] - pd.offsets.MonthBegin(1)])
+    start = pd.Series([1.0], index=[r.index[0] - pd.offsets.MonthEnd(1)])   # end of the month before the first return
     return pd.concat([start, v])
 
 

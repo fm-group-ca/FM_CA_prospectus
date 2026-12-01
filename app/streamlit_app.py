@@ -271,16 +271,19 @@ def main():
     stats = perf_stats(rets["ptf_net"], rets["bench"], rets["r_f"], PERIODS)
     gross_stats = perf_stats(rets["ptf_gross"], rets["bench"], rets["r_f"], PERIODS)
     bench_stats = perf_stats(rets["bench"], rets["bench"], rets["r_f"], PERIODS)
+    bench_stats[["Alpha (annualized)", "Tracking error", "Information ratio"]] = np.nan   # not defined against itself
     cum_net, cum_bench = growth(rets["ptf_net"]), growth(rets["bench"])
     dd_net, dd_bench = cum_net / cum_net.cummax() - 1, cum_bench / cum_bench.cummax() - 1
     total_turnover = rets["turnover"].sum()
     years = max(len(rets) / PERIODS, 1 / PERIODS)
-    annual_drag_bps = rets["cost"].sum() / years * 10_000
+    # same definitions as notebook section 4 (prospectus Table 3)
+    rebal_turnover = (total_turnover - 1.0) / years          # average annual rebalancing turnover, excl. initial purchase
+    annual_drag_bps = PERIODS * (rets["ptf_gross"].mean() - rets["ptf_net"].mean()) * 10_000
     first, last = rets.index[0], rets.index[-1]
 
     kpis = [
-        ("Annualized return", f"{stats['Annualized return']:.1%}"),
-        ("Annualized volatility", f"{stats['Annualized volatility']:.1%}"),
+        ("Annualized return", f"{stats['Annualized return']:.2%}"),
+        ("Annualized volatility", f"{stats['Annualized volatility']:.2%}"),
         ("Sharpe ratio", f"{stats['Sharpe ratio']:.2f}"),
         ("Alpha", f"{stats['Alpha (annualized)']:.2%}"),
         ("Information ratio", f"{stats['Information ratio']:.2f}"),
@@ -331,7 +334,7 @@ def main():
             measure_html.append('</tr>')
         measure_html.append('</tbody></table>')
         st.markdown(''.join(measure_html), unsafe_allow_html=True)
-        st.markdown(f'<div class="note">Total turnover {total_turnover:.2f}× (includes the initial purchase). Estimated annual cost drag {annual_drag_bps:.1f} bps.</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="note">Average annual rebalancing turnover {rebal_turnover:.2%} (the initial purchase, 100% turnover, is charged once in the first month). Annual cost drag {annual_drag_bps/10_000:.2%} (gross minus net average return).</div>', unsafe_allow_html=True)
 
     with t_explore:
         st.markdown('<div class="panel"><h3>Monthly return map</h3><div class="sub">Monthly net portfolio returns.</div></div>', unsafe_allow_html=True)
@@ -413,16 +416,16 @@ def main():
             duration = max(len(r)/PERIODS, 1/PERIODS)
             comparisons.append({"Schedule": label, "Return · ann.": f"{m['Annualized return']:.2%}",
                                 "Volatility": f"{m['Annualized volatility']:.2%}", "Sharpe": f"{m['Sharpe ratio']:.2f}",
-                                "Turnover": f"{r['turnover'].sum():.2f}×",
-                                "Cost drag · bps/year": f"{r['cost'].sum()/duration*10000:.1f}"})
+                                "Turnover": f"{(r['turnover'].sum() - 1.0) / duration:.2%}",
+                                "Cost drag · bps/year": f"{PERIODS * (r['ptf_gross'].mean() - r['ptf_net'].mean()) * 10_000:.1f}"})
         comparison_df = pd.DataFrame(comparisons)
         comparison_help = {
             "Schedule": "How often the portfolio is restored to target weights.",
             "Return · ann.": MEASURE_HELP["Annualized return"],
             "Volatility": MEASURE_HELP["Annualized volatility"],
             "Sharpe": MEASURE_HELP["Sharpe ratio"],
-            "Turnover": "Sum of absolute weight changes over the selected sample, including the initial purchase (100%). More turnover generally means more trading.",
-            "Cost drag · bps/year": "Estimated annual return reduction from modeled transaction costs; 100 basis points equals 1%.",
+            "Turnover": "Average annual rebalancing turnover (sum of absolute weight changes per year), excluding the one-off initial purchase. More turnover generally means more trading.",
+            "Cost drag · bps/year": "Annualized gross minus net average return, i.e. the return lost to modeled transaction costs; 100 basis points equals 1%.",
         }
         compare_html = ['<table class="measure-table"><thead><tr>']
         compare_html.extend(f'<th>{tip_html(escape(col), comparison_help[col])}</th>' for col in comparison_df.columns)
@@ -459,7 +462,7 @@ def main():
         else:
             st.info("The backtest did not include holding weights.")
         if all(c in rets.columns for c in weight_cols):
-            drift_html = [f'<div class="drift-wrap"><div class="drift-head"><div><div class="drift-title">Current mix vs target</div><div class="drift-note">Latest month: {last:%b %Y} · monitor at 3 pp, review at 5 pp</div></div></div>'
+            drift_html = [f'<div class="drift-wrap"><div class="drift-head"><div><div class="drift-title">Current mix vs target</div><div class="drift-note">Latest month: {last:%b %Y} · weights are reset to target only at the scheduled rebalance</div></div></div>'
                           '<div class="drift-grid"><div class="head">Holding</div><div class="head num">Target</div><div class="head num">Latest weight</div><div class="head num">Difference</div>']
             for ticker, name, color in [
                 ("VWCE.DE", "Global equity core", BLUE),
@@ -469,14 +472,7 @@ def main():
                 actual = float(rets[f"w_{ticker}"].iloc[-1])
                 target = float(weights[ticker])
                 delta_pp = (actual - target) * 100
-                if abs(delta_pp) >= 5:
-                    status_term, status_gap, status_class = "Review", "· ≥5 pp gap", "drift-alert"
-                elif abs(delta_pp) >= 3:
-                    status_term, status_gap, status_class = "Monitor", "· 3–5 pp gap", "drift-warn"
-                else:
-                    status_term, status_gap, status_class = "On target", "· <3 pp gap", "drift-good"
                 name_html = f'<div class="asset"><span class="allocation-dot" style="background:{color};color:{color}"></span>{escape(name)}</div>'
-                name_html += f'<div class="drift-status {status_class}">{status_term} {status_gap}</div>'
                 drift_html.append(f'<div>{name_html}</div>')
                 drift_html.append(f'<div class="num">{target:.1%}</div>')
                 drift_html.append(f'<div class="num">{actual:.1%}</div>')
@@ -529,10 +525,10 @@ def main():
         method_html.append(
             '<section class="method-card"><div class="method-kicker">03 · Rules & execution</div><h4>Monthly return model, scheduled rebalance</h4>'
             f'<p>The selected schedule is <b>{escape(rebal)}</b>. At each rebalance, holdings return to target weights; between rebalances, weights drift with relative returns. Rebalancing trades happen at the end of each scheduled month, so the next month starts at target weights; a month’s return never sets the allocation earning that same month.</p>'
-            f'<p>Estimated trading cost: <b>{cost_bps} bps</b> per unit of turnover. The initial purchase (100% turnover) is charged in the first month. Sample turnover: {total_turnover:.2f}×; estimated annual drag: {annual_drag_bps:.1f} bps.</p></section>')
+            f'<p>Estimated trading cost: <b>{cost_bps} bps</b> per unit of turnover. The initial purchase (100% turnover) is charged in the first month. Average annual rebalancing turnover: {rebal_turnover:.2%}; annual cost drag: {annual_drag_bps/10_000:.2%}.</p></section>')
         method_html.append(
-            '<section class="method-card"><div class="method-kicker">04 · Data & sample</div><h4>Adjusted EUR monthly prices</h4>'
-            f'<p><b>Source:</b> Yahoo Finance adjusted prices for EUR-listed Xetra ETFs, sampled monthly and including distributions and splits. Before VWCE began trading in July 2019, VWRL proxy is used as a FTSE All-World proxy.</p>'
+            '<section class="method-card"><div class="method-kicker">04 · Data & sample</div><h4>Adjusted EUR prices, month-end</h4>'
+            f'<p><b>Source:</b> Yahoo Finance adjusted prices for EUR-listed Xetra ETFs, daily closes adjusted for distributions and splits, taken at each month-end. Before VWCE began trading in July 2019, VWRL prices (rescaled to VWCE’s level at the join) proxy the FTSE All-World core and benchmark.</p>'
             f'<p><b>Risk-free rate</b>: 3-month Euribor from the ECB Data Portal (series FM.{escape(RF_SERIES)}), converted from annual percent to monthly decimal. <b>Selected sample</b>: {first:%b %Y}–{last:%b %Y} · {len(rets)} complete monthly observations.</p></section>')
         method_html.append(
             '<section class="method-card"><div class="method-kicker">05 · Risks & limitations</div><h4>Historical results are uncertain</h4>'
