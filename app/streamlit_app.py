@@ -72,6 +72,18 @@ h1,h2,h3,h4,.cond {{font-family:'Roboto Condensed',sans-serif !important;color:{
 .tags {{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:-.4rem;}}
 .tag {{display:inline-flex;align-items:center;gap:6px;border:1px solid {LINE};background:{SOFT};border-radius:999px;padding:.25rem .65rem;font-size:.78rem;}}
 .tag i {{width:9px;height:9px;border-radius:50%;display:inline-block;}}
+.allocation-card {{padding:1.1rem 1.25rem;border:1px solid {LINE};border-radius:14px;background:linear-gradient(145deg,#111A2E,#0C1426);box-shadow:0 16px 38px rgba(0,0,0,.24);}}
+.allocation-stack {{display:flex;height:25px;overflow:hidden;border:1px solid rgba(164,184,224,.13);border-radius:999px;background:#29344B;box-shadow:inset 0 3px 12px rgba(0,0,0,.24);}}
+.allocation-segment {{height:100%;transition:width .35s ease;}}
+.allocation-segment:first-child {{border-radius:999px 0 0 999px;background:linear-gradient(90deg,#4DB9EF,#67D3F5);}}
+.allocation-segment:nth-child(2) {{background:#8A91FF;}}
+.allocation-segment:last-child {{border-radius:0 999px 999px 0;background:#47D5C7;}}
+.allocation-list {{display:grid;gap:13px;margin-top:1.1rem;}}
+.allocation-row {{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;}}
+.allocation-name {{display:flex;align-items:center;gap:9px;font-size:.9rem;font-weight:600;}}
+.allocation-dot {{width:10px;height:10px;flex:none;border-radius:50%;}}
+.allocation-symbol {{color:{MUTED};font-size:.76rem;font-weight:500;}}
+.allocation-weight {{font-family:'Roboto Condensed';font-size:1.02rem;font-weight:700;font-variant-numeric:tabular-nums;}}
 .why li {{margin:.3rem 0;font-size:.92rem;}}
 .objective {{font-size:.95rem;line-height:1.6;}}
 table.ft th,table.ft td {{border-left:0 !important;border-right:0 !important;border-top:0 !important;}}
@@ -437,21 +449,33 @@ def main():
         rows = [[f"<b>{NAMES[t]}</b>", ROLES[t], t, f"{TER[t]:.2%}", f"{wf[t]:.0%}", f"{latest[t]:.1%}"] for t in TICKERS]
         st.markdown(table(pd.DataFrame(rows, columns=["Name", "Role", "Ticker", "TER", "Target weight", f"Weight {last:%b %Y}"])), unsafe_allow_html=True)
         st.markdown('<div class="note">TERs from issuer factsheets (prospectus Table 2), already reflected in ETF prices. Weights drift between rebalances and are reset every December.</div>', unsafe_allow_html=True)
-        a, b = st.columns([1, 2])
-        with a:
-            fig = go.Figure(go.Pie(labels=[ROLES[t] for t in TICKERS], values=[wf[t] for t in TICKERS], hole=.6, sort=False,
-                                   marker=dict(colors=[FUNDC, "#2E86C1", "#A9DDF5"], line=dict(color="#070E22", width=2)), textinfo="none",
-                                   hovertemplate="%{label}: %{percent}<extra></extra>"))
-            fig.add_annotation(text="<b>3 ETFs</b><br>100%", showarrow=False, font=dict(size=14, color=INK))
-            layout(fig, 300, legend=False); fig.update_layout(margin=dict(l=10, r=10, t=10, b=10))
-            st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
-            st.markdown('<div class="tags">' + "".join(f'<span class="tag"><i style="background:{c}"></i>{ROLES[t]} <b>{wf[t]:.0%}</b></span>' for t, c in zip(TICKERS, [FUNDC, "#2E86C1", "#A9DDF5"])) + '</div>', unsafe_allow_html=True)
-        with b:
-            fig = go.Figure()
-            for t, c in zip(TICKERS, [FUNDC, "#2E86C1", "#A9DDF5"]):
-                fig.add_scatter(x=fund.index, y=fund[f"w_{t}"], name=ROLES[t], stackgroup="w", line=dict(width=.5, color=c), fillcolor=c)
-            layout(fig, 300); fig.update_yaxes(tickformat=".0%", range=[0, 1])
-            st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+        st.markdown('<div class="sub-title">Target allocation</div>', unsafe_allow_html=True)
+        colors = {"VWCE.DE": "#58C3F2", "IS3S.DE": "#8A91FF", "IS3R.DE": "#47D5C7"}
+        segments = "".join(
+            f'<div class="allocation-segment" style="width:{wf[t]:.4%}" title="{escape(ROLES[t])}: {wf[t]:.1%}"></div>'
+            for t in TICKERS)
+        allocation_rows = "".join(
+            f'<div class="allocation-row"><div class="allocation-name"><span class="allocation-dot" style="background:{colors[t]}"></span>'
+            f'{escape(ROLES[t])}<span class="allocation-symbol">{t.replace(".DE", "")}</span></div>'
+            f'<div class="allocation-weight">{wf[t]:.0%}</div></div>' for t in TICKERS)
+        st.markdown(
+            f'<div class="allocation-card"><div class="allocation-stack" role="img" aria-label="Target weights: '
+            f'VWCE {wf["VWCE.DE"]:.1%}, value {wf["IS3S.DE"]:.1%}, momentum {wf["IS3R.DE"]:.1%}">{segments}</div>'
+            f'<div class="allocation-list">{allocation_rows}</div></div>', unsafe_allow_html=True)
+
+        st.markdown('<div class="sub-title">Portfolio allocation over time</div><div class="note">Monthly weights drift between scheduled rebalances; the stacked areas sum to 100%.</div>', unsafe_allow_html=True)
+        fig = go.Figure()
+        area_colors = {"VWCE.DE": "rgba(88,195,242,.76)", "IS3S.DE": "rgba(138,145,255,.82)", "IS3R.DE": "rgba(71,213,199,.82)"}
+        for t in TICKERS:
+            target = wf[t]
+            fig.add_scatter(x=fund.index, y=fund[f"w_{t}"], name=ROLES[t], mode="lines",
+                            stackgroup="weights", line=dict(width=1.8, color=colors[t]), fillcolor=area_colors[t],
+                            customdata=fund[f"w_{t}"] - target,
+                            hovertemplate=f"%{{x|%b %Y}}<br>{ROLES[t]}: %{{y:.1%}}<br>Target: {target:.1%}<br>Difference: %{{customdata:+.1%}}<extra></extra>")
+        layout(fig, 360)
+        fig.update_yaxes(title="Portfolio weight", tickformat=".0%", range=[0, 1], dtick=.25)
+        fig.update_xaxes(title=None, dtick="M24", tickformat="%Y")
+        st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
     # --- Methodology ------------------------------------------------------------------------
     if nav == "Methodology":
