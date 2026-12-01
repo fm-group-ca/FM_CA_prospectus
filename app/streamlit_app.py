@@ -1,6 +1,8 @@
 """Interactive app for the Group CA Value-Momentum Factor Portfolio."""
+from base64 import b64encode
 from datetime import date
 from html import escape
+from pathlib import Path
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -14,6 +16,7 @@ BG, PANEL, TEXT = "#070E22", "#151E33", "#F3F6FB"
 BLUE, VIOLET, AQUA = "#58C3F2", "#8492FF", "#4BD6CF"
 MUTED, LINE, GOOD, BAD = "#9AA8C0", "#29344C", "#3DDBA0", "#FF6B7A"
 TICKERS = ["VWCE.DE", "IS3S.DE", "IS3R.DE"]
+TEAM_PHOTO_DIR = Path(__file__).resolve().parent / "assets" / "team"
 HOLDINGS = {
     "VWCE.DE": "Global equity core · Vanguard FTSE All-World",
     "IS3S.DE": "Value factor · iShares MSCI World Value Factor",
@@ -37,9 +40,9 @@ div[data-testid="stSidebarCollapsedControl"] button,div[data-testid="stSidebarCo
 div[data-testid="stSidebarCollapsedControl"] button svg {{display:none !important;}}
 div[data-testid="stSidebarCollapsedControl"] button::after {{content:"⚙";font-size:18px;color:{BLUE};}}
 button[data-testid="stExpandSidebarButton"] {{position:fixed !important;left:.35rem !important;top:.35rem !important;z-index:10001 !important;}}
-button[data-testid="stExpandSidebarButton"] {{display:grid !important;place-items:center;visibility:visible !important;opacity:1 !important;width:auto !important;min-width:118px !important;height:42px !important;padding:0 15px !important;border:1px solid #3B4D6B !important;border-radius:13px !important;background:linear-gradient(145deg,#1d3153,#111d34) !important;color:{TEXT} !important;box-shadow:0 8px 22px rgba(0,0,0,.3),0 0 18px rgba(88,195,242,.12) !important;}}
+button[data-testid="stExpandSidebarButton"] {{display:flex !important;align-items:center !important;justify-content:center !important;visibility:visible !important;opacity:1 !important;width:118px !important;min-width:118px !important;height:42px !important;padding:0 !important;text-align:center !important;line-height:1 !important;border:1px solid #3B4D6B !important;border-radius:13px !important;background:linear-gradient(145deg,#1d3153,#111d34) !important;color:{TEXT} !important;box-shadow:0 8px 22px rgba(0,0,0,.3),0 0 18px rgba(88,195,242,.12) !important;}}
 button[data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"] {{display:none !important;}}
-button[data-testid="stExpandSidebarButton"]::after {{content:"Personalize";font-family:Manrope,sans-serif;font-size:.82rem;font-weight:700;letter-spacing:.015em;color:#a7dfff;}}
+button[data-testid="stExpandSidebarButton"]::after {{content:"Personalize";display:block;margin:auto;font-family:Manrope,sans-serif;font-size:.82rem;font-weight:700;letter-spacing:.015em;line-height:1;text-align:center;color:#a7dfff;}}
 div[data-testid="stPlotlyChart"] .modebar-btn[data-title="Download plot as a PNG"] {{display:none !important;}}
 .block-container {{padding-top:1.55rem;padding-bottom:4rem;max-width:1380px;}}
 section[data-testid="stSidebar"] {{background:linear-gradient(160deg,#10182D,#0c1428);border-right:1px solid {LINE};box-shadow:18px 0 45px rgba(0,0,0,.3);}}
@@ -58,7 +61,8 @@ div[data-testid="stAppViewContainer"] label,div[data-testid="stAppViewContainer"
 .team-grid {{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:1.35rem;}}
 .team-card {{display:flex;align-items:center;gap:12px;min-height:76px;padding:11px 14px;border:1px solid {LINE};border-radius:14px;background:linear-gradient(145deg,rgba(23,34,59,.96),rgba(17,27,49,.96));box-shadow:0 10px 24px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.025);transition:transform .24s,border-color .24s,box-shadow .24s;}}
 .team-card:hover {{transform:translateY(-4px);border-color:#4c7298;box-shadow:0 16px 32px rgba(0,0,0,.28),0 0 22px rgba(88,195,242,.08);}}
-.portrait {{display:flex;flex:0 0 46px;height:46px;align-items:center;justify-content:center;border-radius:50%;color:#9ce0ff;font-weight:800;font-size:18px;background:radial-gradient(circle at 35% 25%,#354e76,#1d2b49 70%);border:1px solid #476184;box-shadow:0 0 18px rgba(88,195,242,.12);}}
+.portrait {{display:flex;flex:0 0 46px;height:46px;align-items:center;justify-content:center;border-radius:50%;color:#9ce0ff;font-weight:800;font-size:18px;background:radial-gradient(circle at 35% 25%,#354e76,#1d2b49 70%);border:1px solid #476184;box-shadow:0 0 18px rgba(88,195,242,.12);overflow:hidden;}}
+.portrait-photo {{display:block;width:46px;height:46px;object-fit:cover;object-position:center 34%;border-radius:50%;border:1px solid #476184;box-shadow:0 0 18px rgba(88,195,242,.12);}}
 .person-name {{color:{TEXT};font-weight:700;font-size:.91rem;line-height:1.25;}}
 .person-role {{color:{MUTED};font-size:.62rem;letter-spacing:.075em;text-transform:uppercase;line-height:1.4;margin-top:4px;}}
 .kpi {{background:linear-gradient(150deg,rgba(25,41,70,.97),rgba(17,27,49,.98));border:1px solid {LINE};border-radius:15px;padding:1rem 1.15rem;height:100%;box-shadow:0 13px 28px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.025);transition:border-color .22s,transform .22s,box-shadow .22s;}}
@@ -208,11 +212,23 @@ SERIES_HELP = {
 
 def main():
     st.markdown('<div class="hero"><h1>Portfolio Strategy</h1><p>Global equity core with value and momentum tilts.</p></div>', unsafe_allow_html=True)
-    people = [("Lúcia", "L", "Strategy & investor profile"), ("Asia", "A", "Asset selection & allocation"),
-              ("Pietro", "P", "Data collection & preparation"), ("Isotta", "I", "Backtest & implementation"),
-              ("Martim", "M", "Performance & risk analysis"), ("Hajna", "H", "App design & development")]
+    people = [("Lúcia", "L", "Strategy & investor profile", "lucia.png"),
+              ("Asia", "A", "Asset selection & allocation", "asia.jpeg"),
+              ("Pietro", "P", "Data collection & preparation", "pietro.png"),
+              ("Isotta", "I", "Backtest & implementation", "isotta.png"),
+              ("Martim", "M", "Performance & risk analysis", "martim.jpeg"),
+              ("Hajna", "H", "App design & development", "hajna.png")]
     team = ['<div class="team-heading">The people behind the portfolio</div><div class="team-grid">']
-    team.extend(f'<div class="team-card"><div class="portrait">{i}</div><div><div class="person-name">{n}</div><div class="person-role">{r}</div></div></div>' for n, i, r in people)
+    for name, initial, role, filename in people:
+        photo = TEAM_PHOTO_DIR / filename
+        if photo.is_file():
+            mime = "image/jpeg" if photo.suffix.lower() in {".jpg", ".jpeg"} else "image/png"
+            image = b64encode(photo.read_bytes()).decode("ascii")
+            avatar = f'<img class="portrait-photo" src="data:{mime};base64,{image}" alt="{escape(name)}" />'
+        else:
+            avatar = f'<div class="portrait" aria-hidden="true">{initial}</div>'
+        team.append(f'<div class="team-card">{avatar}<div><div class="person-name">{escape(name)}</div>'
+                    f'<div class="person-role">{escape(role)}</div></div></div>')
     team.append("</div>")
     st.markdown("".join(team), unsafe_allow_html=True)
     with st.sidebar:

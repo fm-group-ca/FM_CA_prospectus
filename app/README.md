@@ -1,8 +1,7 @@
 # Streamlit portfolio strategy app
 
 The app explores the Group CA Value–Momentum Factor Portfolio using the
-notebook's default holdings: 70% VWCE, 15% value and 15% momentum. A compact
-settings icon opens the side drawer for allocation, rebalance, transaction-cost
+notebook's default holdings: 70% VWCE, 15% value and 15% momentum. The **Personalize** button opens the side drawer for allocation, rebalance, transaction-cost
 and sample-date controls. The main page begins with the six-person team. Tabs
 cover performance, allocation exploration, risk, portfolio holdings, and
 strategy/methodology. Hover explanations remain on relevant financial terms;

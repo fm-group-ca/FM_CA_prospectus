@@ -5,7 +5,7 @@ Members: Lúcia, Asia, Pietro, Isotta, Martim, Hajna.
 
 | Deliverable | Status |
 |---|---|
-| Colab notebook | [Open in Colab](https://colab.research.google.com/github/martim-srp/FM_CA_prospectus/blob/main/notebook/FM_strategy_backtest.ipynb) · data, backtest and performance sections are implemented and run end to end |
+| Colab notebook | [Open in Colab](https://colab.research.google.com/github/fm-group-ca/FM_CA_prospectus/blob/main/notebook/FM_strategy_backtest.ipynb) · data, backtest and performance sections are implemented and run end to end |
 | Streamlit app | Implemented locally; not yet deployed. See [run and deployment instructions](app/README.md). |
 | Prospectus | Not included in this repository snapshot. Reconcile its tables and figures to the executed notebook before submission. |
 
