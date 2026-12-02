@@ -9,6 +9,16 @@ Members: Lúcia, Asia, Pietro, Isotta, Martim, Hajna.
 | Streamlit app | [Open the public app](https://vmfp-group-ca.streamlit.app/) · Source: [run and deployment instructions](app/README.md). |
 | Prospectus | Submitted on Moodle (PDF); not included in this repository. |
 
+## Reference results (do not change without the group)
+
+`notebook/FM_strategy_backtest.ipynb` is the final notebook submitted with the
+prospectus. With the fund rule, the notebook, the app and Table 4 of the
+prospectus must all show: annualized return 11.46% (net), volatility 12.99%,
+Sharpe ratio 0.82, alpha 0.26%, beta 1.00, tracking error 1.47%, information
+ratio 0.19, maximum drawdown 18.82% (benchmark: 11.19%, 12.89%, 0.81). Any change
+to the data steps or the backtest in `app/` must keep these numbers, or be
+agreed by the group and made in the notebook and the prospectus too.
+
 ## Team responsibilities
 
 | Part | Owner | Location |
