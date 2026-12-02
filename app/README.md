@@ -23,7 +23,7 @@ pip install -r requirements.txt
 streamlit run app/streamlit_app.py
 ```
 
-The app retrieves adjusted monthly EUR ETF prices from Yahoo Finance and the
+The app retrieves daily adjusted EUR ETF prices from Yahoo Finance (kept at each month-end) and the
 3-month Euribor from the public ECB Data Portal SDMX API. No API key or
 separate data file is required. Before VWCE's listing, VWRL adjusted prices
 proxy the FTSE All-World core and benchmark. A network connection is required.
@@ -42,19 +42,17 @@ forward only if the selected sample extends beyond the source data.
   maintain long-only weights summing to 100%.
 - Before VWCE history begins, adjusted VWRL prices proxy for the world-equity
   core and benchmark.
-- Weights drift between scheduled rebalances. At the start of each scheduled
-  rebalance month (December by default), they are reset to target using prior
-  month-end information. Returns use start-of-month weights and avoid look-ahead.
-- One-way turnover is half the sum of absolute weight changes. The default
-  cost is 0.5% per unit of one-way turnover; the initial allocation is not
-  charged.
-- Yahoo monthly adjusted prices are resampled to calendar month-end, as in the
-  notebook. Before VWCE lists, adjusted VWRL monthly prices fill the core and
-  benchmark history; observed VWCE prices take over once available.
+- Weights drift between scheduled rebalances; at the end of each scheduled
+  month (December by default) they are reset to target, so the next month
+  starts at target weights. Turnover is the sum of absolute weight changes.
+  The default cost is 0.5% per unit of turnover; the initial purchase from
+  cash (100% turnover) is charged in the first month.
+- Prices are daily adjusted closes resampled to month-end. Before VWCE lists,
+  VWRL prices rescaled to VWCE's level at its first month-end are used.
 - Returns are monthly simple returns. Means are annualized by 12, volatility
   by the square root of 12, and beta is not annualized.
 - Measures include return, volatility, Sharpe ratio, alpha, beta, tracking
   error, information ratio and maximum drawdown. Charts include calendar-year
   returns, drawdowns and allocation paths.
-- The notebook reproduces the app's backtest row by row when run from this
-  repository.
+- With the fund rule, the app gives the same results as the notebook
+  (`notebook/FM_strategy_backtest.ipynb`) and Table 4 of the prospectus.
